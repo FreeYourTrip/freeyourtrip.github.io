@@ -21,7 +21,7 @@ function check(name, fn) {
 check("shared title helper uses 删除“名字”吗？", function () {
   assert.ok(tl.indexOf('return "删除“" + (name || "这一项") + "”吗？"') !== -1);
   assert.ok(tl.indexOf("deleteConfirmTitle(itemTitle(real)") !== -1);
-  assert.ok(tl.indexOf('deleteConfirmTitle(t.nameZh || "我的行程")') !== -1);
+  /* v7.0：删行程改用定稿「删掉「名字」？删了找不回」（见下一条） */
   assert.ok(tl.indexOf("确定删除这一项吗？") === -1);
   assert.ok(tl.indexOf("确定删除「") === -1);
 });
@@ -39,8 +39,9 @@ check("item and trip share checkbox helper; default unchecked; gated", function 
   assert.ok(/pageShipped:\s*PAGE_SHIPPED/.test(fav));
 });
 
-check("trip body is one line; no leftover copy", function () {
-  assert.ok(tl.indexOf('n ? "这趟的 " + n + " 项会一起删掉，删除后不能撤销。" : "删除后不能撤销。"') !== -1);
+check("v7.0 trip delete confirm: 「删掉「名字」？删了找不回」 删除 / 先不删; no leftover copy", function () {
+  assert.ok(tl.indexOf("title: TRIP_MENU_COPY.delTitle(t.nameZh || \"我的行程\")") !== -1);
+  assert.ok(tl.indexOf("cancelText: TRIP_MENU_COPY.delCancel") !== -1);
   assert.ok(tl.indexOf("地点和备注会留在本机") === -1);
   assert.ok(tl.indexOf("删了不能撤销") === -1);
 });

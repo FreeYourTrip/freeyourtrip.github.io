@@ -280,7 +280,7 @@ check("location never persisted: candidates and map-pick state live in memory; n
   const days = tl.slice(tl.indexOf("function dayArgsFor"), tl.indexOf("function locPinSvg"));
   assert.ok(/TripName\.dayArea\(items, day, opts\)/.test(days), "area comes from trip items only");
   const sw = read("sw.js");
-  assert.ok(sw.indexOf('"./fix-cand.js"') !== -1 && sw.indexOf('"xingcheng-map-shell-v22"') !== -1);
+  assert.ok(sw.indexOf('"./fix-cand.js"') !== -1 && sw.indexOf('"xingcheng-map-shell-v23"') !== -1);
   assert.ok(/<script src="\.\/fix-cand\.js"><\/script>\s*/.test(html) && html.indexOf("fix-cand.js") < html.indexOf("<script src=\"./timeline.js\""));
 });
 
@@ -383,10 +383,10 @@ check("Hotel dates from the add flow (v5.4): selected day, else trip first day, 
   assert.strictEqual(L.itemDisplayDate(hotel), "2026-12-04", "timeline lists it on the check-in day");
 });
 
-check("AI wizard still reachable from 加机票 and the whole-trip link; backup import still in Settings", function () {
+check("AI wizard still reachable from 加机票 and the whole-trip link; backup import (v7.0: 恢复备份) still in Settings", function () {
   assert.ok(/kind === "flight" \|\| kind === "whole"/.test(tl) && /data-add-kind="flight"/.test(html) && /data-add-kind="whole"/.test(html));
   const st = html.slice(html.indexOf('id="settings-sheet"'), html.indexOf('id="settings-sheet"') + 3000);
-  assert.ok(/id="backup-import">导入<\/button>/.test(st), "导入 in Settings");
+  assert.ok(/id="backup-import" data-sub="用『完整备份』存的文件，找回全部行程">恢复备份<\/button>/.test(st), "恢复备份 in Settings");
   assert.ok(/getElementById\("backup-import"\)/.test(fs.readFileSync(path.join(__dirname, "backup.js"), "utf8")), "导入 is wired (backup.js)");
 });
 

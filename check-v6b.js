@@ -97,7 +97,7 @@ check("same trip id on import: 覆盖 / 另存一份 / 取消 (pure part); 另�
 });
 
 check("empty trip: 「这趟还是空的」 + 「点『＋ 添加』，加这趟的第一个地方」", function () {
-  assert.ok(tl.indexOf('var EMPTY_TRIP_COPY = { title: "这趟还是空的", hint: "点『＋ 添加』，加这趟的第一个地方" };') !== -1);
+  assert.ok(tl.indexOf('var EMPTY_TRIP_COPY = { title: "这趟还是空的", btn: "＋ 添加第一个地点" };') !== -1);
   assert.ok(tl.indexOf("点＋添加你的第一个地方") === -1, "old line gone");
   assert.ok(/\.empty-state p \{/.test(css));
 });
@@ -161,7 +161,7 @@ check("train / boat / bus also get 怎么去 between same-day legs; sw v19", fun
   assert.strictEqual(Legs.navPillSpec(st, pl).show, true);
   assert.strictEqual(Legs.navPillSpec(st, pl).label, "↓ 怎么去");
   assert.strictEqual(Legs.navPillSpec(pl, Object.assign({}, st, { type: "bus" })).show, true);
-  assert.ok(read("sw.js").indexOf('var CACHE = "xingcheng-map-shell-v22";') !== -1);
+  assert.ok(read("sw.js").indexOf('var CACHE = "xingcheng-map-shell-v23";') !== -1);
 });
 
 console.log("\n" + passes + " passed, " + failures + " failed");

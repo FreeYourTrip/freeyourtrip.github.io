@@ -73,15 +73,15 @@ check("agenda only when the trip has a hotel / flight / train / boat; range = fi
   assert.ok(/var agenda = selectedDay === "all" && hasAnchorItems\(datedRaw\);/.test(tl), "recomputed on every render → switches by itself");
   assert.ok(/if \(agenda\) groups = fillEmptyDays\(groups, datedRaw\);/.test(tl));
   assert.ok(/var end = it\.type === "hotel" \? it\.checkOut : it\.arriveDate;/.test(tl));
-  assert.ok(/if \(g\.date === UNDATED_KEY\)/.test(tl) && /html \+= undatedBlockHtml\(undatedGroup\);/.test(tl) && /var showAll = agenda;/.test(tl), "dateless items always use 还没定哪天; empty day bands only in agenda");
+  assert.ok(/if \(g\.date === UNDATED_KEY\)/.test(tl) && /html \+= undatedBlockHtml\(undatedGroup\);/.test(tl) && /var showAll = agenda \|\| \(selectedDay === "all" && pending\.length > 0\);/.test(tl), "dateless items always use 还没定哪天; empty day bands only in agenda");
 });
 
-check("「还没定哪天」 at the bottom: same band, 2 px dashed #C9D2DA left border, no pills, hidden when empty except while dragging", function () {
+check("「还没定哪天」 at the bottom (v7.0: 怎么去 between adjacent items, same rail as 没定时间), hidden when empty except while dragging", function () {
   assert.ok(/var UNDATED_TITLE = "还没定哪天";/.test(tl));
   const u = tl.slice(tl.indexOf("function undatedBlockHtml"), tl.indexOf("function syncStickyOffset"));
-  assert.ok(/items\.forEach\(function \(item\) \{ out \+= cardHtml\(item, null\); \}\);/.test(u) && u.indexOf("legPillHtml") === -1, "no pills");
+  assert.ok(/out \+= cardHtml\(item, null\);\s*out \+= groupNavPillsHtml\(item, items\[i \+ 1\]\);/.test(u), "v7.0: 怎么去 between adjacent items");
   assert.ok(/data-drop-day=""/.test(u) && /<h3 class="day-subhead">' \+ UNDATED_TITLE/.test(u));
-  assert.ok(/\.undated-block \.card \{ border-left: 2px dashed #C9D2DA; \}/.test(css));
+  assert.ok(/\.undated-block \.card,\s*\.pending-block \.card \{ border-left: 0; \}/.test(css), "v7.0: no dashed left border");
   assert.ok(/\.undated-block\.is-empty \{ display: none; \}/.test(css) && /\.timeline\.is-dragging-any \.undated-block\.is-empty \{ display: block; \}/.test(css));
 });
 

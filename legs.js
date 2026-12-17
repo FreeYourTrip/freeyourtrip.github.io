@@ -188,6 +188,8 @@
       pt.lat = item.lat;
       pt.lng = item.lng;
     }
+    /* 互审：谷歌地图导入的地点，没坐标时用经过校验的谷歌地图链接当位置 */
+    if (root.GmapsImport && GmapsImport.safeSourceUrl && GmapsImport.safeSourceUrl(item.sourceUrl)) pt.sourceUrl = GmapsImport.safeSourceUrl(item.sourceUrl);
     return pt;
   }
 
@@ -590,6 +592,7 @@
   function pointNavigable(pt) {
     if (!pt) return false;
     if (hasCoords(pt)) return true;
+    if (pt.sourceUrl) return true;
     return !!(String(pt.name || "").trim() || String(pt.address || "").trim() || String(pt.airport || "").trim());
   }
 

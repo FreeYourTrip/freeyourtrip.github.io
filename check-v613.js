@@ -128,30 +128,25 @@ function sampleState(n, extra) {
   };
 }
 
-check("ShareLink.ENABLED is on; APP_VERSION is v6.1.3; cache is v22; announcement and changelog are live", function () {
+check("ShareLink.ENABLED is on; v6.1.3 changelog kept under v7.0 (cache v23)", function () {
   assert.strictEqual(S.ENABLED, true);
   const V = require("./version.js");
-  assert.strictEqual(V.APP_VERSION, "v6.1.3");
-  assert.strictEqual(V.SHELL_CACHE, "xingcheng-map-shell-v22");
+  assert.strictEqual(V.APP_VERSION, "v7.0");
+  assert.strictEqual(V.SHELL_CACHE, "xingcheng-map-shell-v23");
   assert.ok(sw.indexOf("./share-link.js") !== -1);
-  assert.ok(sw.indexOf('"xingcheng-map-shell-v22"') !== -1);
+  assert.ok(sw.indexOf('"xingcheng-map-shell-v23"') !== -1);
   assert.ok(html.indexOf('src="./share-link.js"') !== -1);
   assert.ok(!V.STAGED_V613, "staged object has been moved into the live announcement");
-  assert.strictEqual(V.ANNOUNCEMENT.title, "v6.1.3 更新");
-  assert.ok(!V.ANNOUNCEMENT.draft);
-  assert.deepStrictEqual(V.ANNOUNCEMENT.bullets, [
-    "分享给朋友，发个链接就行，朋友点开就能存好",
-    "顶上的『+ 新行程』改叫『我的行程』，点了只打开列表"
-  ]);
-  assert.strictEqual(V.CHANGELOG[0].version, "v6.1.3");
-  assert.ok(!V.CHANGELOG[0].draft);
-  assert.deepStrictEqual(V.CHANGELOG[0].lines, [
+  assert.strictEqual(V.ANNOUNCEMENT.title, "v7.0 更新");
+  assert.strictEqual(V.CHANGELOG[1].version, "v6.1.3");
+  assert.ok(!V.CHANGELOG[1].draft);
+  assert.deepStrictEqual(V.CHANGELOG[1].lines, [
     "新增：分享行程改成发链接，朋友点开就能存到自己的行程",
     "新增：链接打不开时，可以点『改发文字』，发一段文字过去",
     "修复：同一趟行程存两次，不会多出一份",
     "修复：点顶上的『我的行程』只打开列表，不会再多出一个空行程",
     "调整：设置里的「分享给朋友」改回「推荐这个工具」；新手说明加了一条，讲怎么和同行的人共用行程",
-    "修复：所有地点都能拖着换顺序，『没定时间』和『待补』里的也行，刷新后不会变回去",
+    "修复：所有地点都能拖着换顺序，『没定时间』和『待确认日期』里的也行，刷新后不会变回去",
     "调整：『给 AI 的话』不用再展开一大段，点一下就复制好"
   ]);
 });
@@ -541,7 +536,8 @@ check("header #trip-add-btn label is 我的行程; click only opens the list; ne
   assert.ok(/var TRIPS_HEADER_BTN = "我的行程"/.test(tl));
   assert.ok(html.indexOf('id="trip-add-btn" aria-label="我的行程">我的行程</button>') !== -1);
   assert.ok(html.indexOf(">＋ 新行程</button>") === -1 && html.indexOf('aria-label="＋ 新行程"') === -1);
-  assert.ok(tl.indexOf("全部行程") === -1 && html.indexOf("全部行程") === -1);
+  /* v7.0：设置里『恢复备份』的小字「找回全部行程」是文案定稿，不是旧的「全部行程」入口 */
+  assert.ok(tl.indexOf("全部行程") === -1 && html.replace("找回全部行程", "").indexOf("全部行程") === -1);
   const start = tl.indexOf('if ($("trip-add-btn"))');
   const end = tl.indexOf('if ($("trip-tip"))', start);
   const handler = tl.slice(start, end);
@@ -564,7 +560,7 @@ check("guides no longer tell people to 把文件发给朋友; new share copy is 
   assert.ok(html.indexOf('data-sub="发个链接给同行的人，对方点开就能存好">分享我的行程<') !== -1);
   assert.ok(html.indexOf('data-sub="只发网址，不含你的行程">推荐这个工具<') !== -1);
   assert.ok(tl.indexOf('text: "点一下生成链接，发给同行的人，订单号和座位会自动隐藏"') !== -1);
-  assert.ok(tl.indexOf('title: "新手先看这 4 条"') !== -1);
+  assert.ok(tl.indexOf('title: "先看这 4 条"') !== -1);
   assert.ok(tl.indexOf('title: "和同行的人共用行程"') !== -1);
   assert.ok(tl.indexOf("发：点『设置』里的『分享我的行程』，把链接发过去") !== -1);
   assert.ok(tl.indexOf("收：点开朋友发来的链接，再点『存到我的行程』") !== -1);
@@ -581,9 +577,10 @@ check("guides no longer tell people to 把文件发给朋友; new share copy is 
   const broken = "这个链接没发完整，打不开。请对方分享时点『改发文字』，再发你一次";
   assert.ok(html.indexOf('id="share-broken-body">' + broken + '<') !== -1);
   assert.strictEqual(S.COPY.brokenBody, broken);
-  assert.ok(html.indexOf('id="share-link-alt-hint">链接打不开时用这个<') !== -1);
-  assert.strictEqual(S.COPY.altHint, "链接打不开时用这个");
-  assert.ok(/\.share-link-alt-hint\s*\{[^}]*color:\s*#8A9099/.test(css));
+  /* v7.0：两行灰字合成一个带边框的次按钮『链接打不开？改发文字』 */
+  assert.ok(html.indexOf('id="share-link-text">链接打不开？改发文字<') !== -1);
+  assert.ok(html.indexOf("share-link-alt-hint") === -1);
+  assert.strictEqual(S.COPY.sendText, "链接打不开？改发文字");
   const paste = tl.slice(tl.indexOf("var PASTE_FAIL_TOAST"), tl.indexOf("function selectedDateOrEmpty"));
   assert.ok(paste.indexOf("navigator.clipboard.readText()") !== -1, "tap 粘贴并导入 with an empty box reads the clipboard");
   assert.ok(paste.indexOf("function readClipboardOnPasteTap") !== -1);

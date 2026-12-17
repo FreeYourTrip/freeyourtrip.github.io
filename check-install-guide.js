@@ -55,11 +55,11 @@ check("final copy, kept in one place", function () {
   assert.deepStrictEqual(C.iosSteps, ["点底部分享按钮，没有就先点「···」", "往下滑，选「添加到主屏幕」", "点右上角「添加」"]);
   assert.strictEqual(C.done, "我加好了");
   assert.strictEqual(C.later, "下次再说");
-  assert.strictEqual(C.hasItemsNote, "桌面看不到这些行程，先『完整备份』再到桌面『导入』", "v5.3: one line");
+  assert.strictEqual(C.hasItemsNote, "桌面看不到这些行程，先『完整备份』再到桌面『恢复备份』", "v7.0: 导入 → 恢复备份");
   assert.strictEqual(C.settingsLabel, "放到手机桌面");
   assert.strictEqual(C.settingsSub, "像 App 一样，点图标就打开");
   const html = fs.readFileSync(__dirname + "/index.html", "utf8");
-  assert.ok(html.indexOf('>完整备份<') !== -1 && html.indexOf('>导入<') !== -1, "the note names real buttons");
+  assert.ok(html.indexOf('>完整备份<') !== -1 && html.indexOf('>恢复备份<') !== -1, "the note names real buttons");
   assert.ok(html.indexOf('id="install-btn" data-sub="像 App 一样，点图标就打开">放到手机桌面<') !== -1);
   assert.ok(html.indexOf(">添加到桌面<") === -1, "old label gone");
 });

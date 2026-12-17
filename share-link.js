@@ -20,11 +20,13 @@
   var LINK_COPY_TOAST = "链接已复制，发给同行的人就行";
   var TEXT_COPY_TOAST = "文字已复制，发给同行的人就行";
   var COPY = {
-    hint: "拿到链接的人都能看到这趟行程",
+    /* v7.0 文案定稿 */
+    hint: "拿到链接的人都能看到这趟行程，照片不会发出去",
     notes: "把备注也分享出去",
     sendLink: "发链接",
-    sendText: "改发文字",
-    altHint: "链接打不开时用这个",
+    sendText: "链接打不开？改发文字",
+    copyToApp: "已装到桌面？复制行程",
+    copiedToApp: "已复制。回到桌面的 Free Your Trip，点『＋ 添加』，再点『粘贴朋友发来的行程』",
     friendTitle: "朋友分享了一趟行程",
     save: "存到我的行程",
     decline: "不要",
@@ -207,6 +209,7 @@
     function zap(obj) {
       if (!obj || typeof obj !== "object") return;
       if (Object.prototype.hasOwnProperty.call(obj, "note")) delete obj.note;
+      if (Object.prototype.hasOwnProperty.call(obj, "noteDetail")) delete obj.noteDetail;
     }
     (out.trips || []).forEach(function (t) {
       zap(t);
@@ -382,7 +385,11 @@
       var trip = Object.assign({}, t);
       if (trip.nameZh != null) trip.nameZh = sanitizeValue(trip.nameZh);
       if (trip.name != null) trip.name = sanitizeValue(trip.name);
-      trip.items = (trip.items || []).filter(itemHasUsableContent).map(repairItem);
+      trip.items = (trip.items || []).filter(itemHasUsableContent).map(repairItem).map(function (it) {
+        /* v7.0：分享里永远不带照片，也不带对方的「去过了」 */
+        if (it && typeof it === "object") { delete it.photoIds; delete it.visitedManual; }
+        return it;
+      });
       return trip;
     }).filter(function (t) { return t; });
     out.places = (out.places || []).filter(itemHasUsableContent).map(repairItem);
@@ -737,8 +744,6 @@
     if (go) go.textContent = COPY.sendLink;
     var alt = document.getElementById("share-link-text");
     if (alt) alt.textContent = COPY.sendText;
-    var altHint = document.getElementById("share-link-alt-hint");
-    if (altHint) altHint.textContent = COPY.altHint;
     openEl("share-link-sheet");
   }
 
@@ -790,7 +795,44 @@
     if (sub) sub.textContent = result.summary.line;
     if (save) save.textContent = COPY.save;
     if (no) no.textContent = COPY.decline;
+    var cp = document.getElementById("friend-share-copy");
+    if (cp) cp.textContent = COPY.copyToApp;
     openEl("friend-share-sheet");
+  }
+
+  /** v7.0：收到的分享变回一段文字（桌面版点『粘贴朋友发来的行程』就能导入） */
+  function incomingText(result) {
+    if (!result || !result.ok || !result.payload) return Promise.resolve("");
+    var summary = result.summary || summarize(result.payload);
+    if (result.data) return Promise.resolve(makeTextBlock(summary, result.data));
+    return encode(result.payload).then(function (data) { return makeTextBlock(summary, data); });
+  }
+
+  /** 『已装到桌面？复制行程』：复制成文字，提示回桌面版粘贴（微信里打开的网页和桌面版的数据不通） */
+  function copyIncomingForApp() {
+    var result = pendingIncoming;
+    return incomingText(result).then(function (text) {
+      if (!text) return "failed";
+      var nav = typeof navigator !== "undefined" ? navigator : null;
+      var p = nav && nav.clipboard && nav.clipboard.writeText ? nav.clipboard.writeText(text) : Promise.reject(new Error("no-clipboard"));
+      return Promise.resolve(p).then(function () { return "copied"; }, function () {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand && document.execCommand("copy");
+          document.body.removeChild(ta);
+          return ok ? "copied" : "failed";
+        } catch (err) { return "failed"; }
+      }).then(function (st) {
+        if (st === "copied") toast(COPY.copiedToApp);
+        return st;
+      });
+    });
   }
 
   function acceptIncoming() {
@@ -829,6 +871,7 @@
         if (kind === "link") showBroken();
         return result;
       }
+      result.data = data;
       showFriend(result);
       return result;
     });
@@ -858,6 +901,8 @@
     if (save) save.addEventListener("click", acceptIncoming);
     var no = document.getElementById("friend-share-no");
     if (no) no.addEventListener("click", declineIncoming);
+    var cp = document.getElementById("friend-share-copy");
+    if (cp) cp.addEventListener("click", function () { copyIncomingForApp(); });
     var ok = document.getElementById("share-broken-ok");
     if (ok) ok.addEventListener("click", function () { hideFriend(); });
     ["share-link-sheet", "friend-share-sheet", "share-broken-sheet"].forEach(function (id) {
@@ -929,6 +974,8 @@
     openComposer: openComposer,
     consumeIncoming: consumeIncoming,
     handlePastedText: handlePastedText,
+    incomingText: incomingText,
+    copyIncomingForApp: copyIncomingForApp,
     handleIncoming: handleIncoming
   };
   root.ShareLink = api;

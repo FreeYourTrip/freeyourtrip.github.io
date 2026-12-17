@@ -52,6 +52,9 @@
 
   function redactItem(item) {
     var copy = JSON.parse(JSON.stringify(item || {}));
+    /* v7.0：照片只在这台手机里；「去过了」是自己的事，都不分享 */
+    delete copy.photoIds;
+    delete copy.visitedManual;
     delete copy.confirmationNo;
     delete copy.confirmation;
     delete copy.seat;
@@ -147,10 +150,24 @@
     return triggerDownload(payload, "freeyourtrip-share-" + todayStamp() + ".json");
   }
 
-  /** 完整备份：含确认号、座位和地理编码缓存，仅自己保存。 */
-  function downloadFullBackup() {
-    var payload = collect({ includeGeocodeCache: true });
+  /** v7.0：备份不带照片（照片只存在这台手机的 IndexedDB），条目上的 photoIds 也去掉 */
+  function stripPhotoFields(payload) {
+    (payload && payload.trips || []).forEach(function (t) {
+      (t && t.items || []).forEach(function (it) {
+        if (it && typeof it === "object") delete it.photoIds;
+      });
+    });
+    return payload;
+  }
+
+  /** 完整备份：含确认号、座位和地理编码缓存，仅自己保存。不带照片。 */
+  function fullBackupPayload() {
+    var payload = JSON.parse(JSON.stringify(collect({ includeGeocodeCache: true })));
     payload.kind = "full";
+    return stripPhotoFields(payload);
+  }
+  function downloadFullBackup() {
+    var payload = fullBackupPayload();
     return triggerDownload(payload, "freeyourtrip-full-backup-" + todayStamp() + ".json");
   }
 
@@ -231,6 +248,85 @@
   /* v6：清空本机数据的确认（文案定稿 19:43） */
   var CLEAR_LOCAL_COPY = { title: "手机上所有行程和地点都会删掉，删了找不回来", ok: "全部删掉", cancel: "取消" };
 
+  /* v7.0『恢复备份』对话框（文案定稿，App 内弹窗，不用系统 confirm） */
+  var RESTORE_COPY = {
+    mergeTitle: "把备份里的行程加进来？手机里现有的行程都会留着",
+    mergeOk: "加进来",
+    mergeCancel: "取消",
+    replaceTitle: "要不要用备份把手机里的行程整个换掉？现在的行程会全部删掉，找不回",
+    replaceOk: "整个换掉",
+    replaceCancel: "不用了",
+    doneMerge: "已把备份里的行程加进来",
+    doneReplace: "已用备份换掉手机里的行程",
+    bad: "这个文件打不开，要用这里导出的备份或分享文件"
+  };
+
+  function say(msg) {
+    if (root.TripApp && typeof root.TripApp.toast === "function") root.TripApp.toast(msg);
+    else if (typeof alert === "function") alert(msg);
+  }
+
+  function runRestore(data, mode, onConflict) {
+    try {
+      applyBackup(data, mode, { onConflict: onConflict || {} });
+      if (root.PhotoStore && root.TripApp && root.TripApp.getTrips) root.PhotoStore.gc(root.TripApp.getTrips());
+      say(mode === "replace" ? RESTORE_COPY.doneReplace : RESTORE_COPY.doneMerge);
+      return true;
+    } catch (err) {
+      say(RESTORE_COPY.bad);
+      return false;
+    }
+  }
+
+  /**
+   * 第 1 步：「把备份里的行程加进来？」加进来 / 取消；
+   *   加进来 → 本机已有同一趟就问「「名字」已经有了，要怎么办？」用备份的替换 / 另存一份；
+   *   取消 → 「要不要用备份把手机里的行程整个换掉？」整个换掉 / 不用了。点外面关掉 = 什么都不做。
+   */
+  function askRestore(data) {
+    if (!data || !Array.isArray(data.trips)) {
+      say(RESTORE_COPY.bad);
+      return;
+    }
+    var app = root.TripApp;
+    var ask = app && typeof app.confirm === "function" ? app.confirm : null;
+    var merge = function () {
+      var clashes = app && app.tripConflicts ? app.tripConflicts(data) : [];
+      if (clashes.length && app.askTripConflicts) {
+        app.askTripConflicts(clashes, function (answers) {
+          if (answers) runRestore(data, "merge", answers);
+        });
+        return;
+      }
+      runRestore(data, "merge", {});
+    };
+    var askReplace = function () {
+      if (!ask) {
+        if (window.confirm(RESTORE_COPY.replaceTitle)) runRestore(data, "replace", {});
+        return;
+      }
+      ask({
+        title: RESTORE_COPY.replaceTitle,
+        okText: RESTORE_COPY.replaceOk,
+        cancelText: RESTORE_COPY.replaceCancel,
+        onOk: function () { runRestore(data, "replace", {}); }
+      });
+    };
+    if (!ask) {
+      if (window.confirm(RESTORE_COPY.mergeTitle)) merge();
+      else askReplace();
+      return;
+    }
+    ask({
+      title: RESTORE_COPY.mergeTitle,
+      okText: RESTORE_COPY.mergeOk,
+      cancelText: RESTORE_COPY.mergeCancel,
+      tone: "primary",
+      onOk: merge,
+      onCancel: askReplace
+    });
+  }
+
   function setupButtons() {
     var share = document.getElementById("backup-export-share") || document.getElementById("backup-export");
     var full = document.getElementById("backup-export-full");
@@ -270,33 +366,7 @@
             alert("这个文件打不开，要用这里导出的备份或分享文件");
             return;
           }
-          var how = window.confirm(
-            "要将文件合并到当前数据吗？\n\n确定 = 合并（保留现有行程，并加入文件里的内容）\n取消 = 再问一次是否整份替换"
-          );
-          var mode = "merge";
-          if (!how) {
-            var replace = window.confirm("确定要用这份文件整份替换当前数据吗？现有行程会被覆盖。");
-            if (!replace) return;
-            mode = "replace";
-          }
-          var run = function (onConflict) {
-            try {
-              applyBackup(data, mode, { onConflict: onConflict || {} });
-              alert(mode === "replace" ? "已用文件替换当前数据。" : "已将文件合并到当前数据。");
-            } catch (err) {
-              alert("这个文件打不开，要用这里导出的备份或分享文件");
-            }
-          };
-          /* v6：合并时本机已有同一趟 → 先问 覆盖 / 另存一份 / 取消（取消 = 什么都不导入） */
-          var app = root.TripApp;
-          var clashes = mode === "merge" && app && app.tripConflicts && data && Array.isArray(data.trips) ? app.tripConflicts(data) : [];
-          if (clashes.length && app.askTripConflicts) {
-            app.askTripConflicts(clashes, function (answers) {
-              if (answers) run(answers);
-            });
-            return;
-          }
-          run({});
+          askRestore(data);
         };
         reader.readAsText(f, "utf-8");
       });
@@ -305,7 +375,10 @@
       clearBtn.addEventListener("click", function () {
         var wipe = function () {
           clearAllLocalData();
-          window.location.reload();
+          /* v7.0：照片也一起删掉 */
+          var done = function () { window.location.reload(); };
+          if (root.PhotoStore) root.PhotoStore.gc([]).then(done, done);
+          else done();
         };
         if (window.TripApp && typeof window.TripApp.confirm === "function") {
           window.TripApp.confirm({
@@ -325,6 +398,10 @@
 
   var api = {
     CLEAR_LOCAL_COPY: CLEAR_LOCAL_COPY,
+    RESTORE_COPY: RESTORE_COPY,
+    askRestore: askRestore,
+    fullBackupPayload: fullBackupPayload,
+    stripPhotoFields: stripPhotoFields,
     TRIP_KEY: TRIP_KEY,
     DATA_KEY: DATA_KEY,
     FORMAT_VERSION: FORMAT_VERSION,

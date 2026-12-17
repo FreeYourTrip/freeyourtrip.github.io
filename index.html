@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
   <meta charset="UTF-8">
-  <meta name="shell-cache" content="xingcheng-map-shell-v22">
+  <meta name="shell-cache" content="xingcheng-map-shell-v23">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://webapi.amap.com https://restapi.amap.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.is.autonavi.com; connect-src 'self' https://nominatim.openstreetmap.org https://api.postcodes.io https://webapi.amap.com https://restapi.amap.com; media-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'">
   <meta name="theme-color" content="#FFFFFF">
@@ -73,7 +73,6 @@
         </div>
       </div>
       <div class="top-actions">
-        <button type="button" class="top-help-btn" id="help-top-btn">使用说明</button>
         <button type="button" class="top-action" id="settings-btn" aria-label="设置" aria-haspopup="dialog" aria-controls="settings-sheet">
         </button>
       </div>
@@ -139,6 +138,7 @@
         <button type="button" class="am-row" id="am-hotel" data-add-kind="hotel"><span class="am-ico" style="color:#8E5CF7;background:#8E5CF71A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7"/><path d="M3 14h18v4"/><path d="M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/></svg></span><span class="am-txt"><span class="am-main" id="am-hotel-main"></span><span class="am-sub" id="am-hotel-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
         <button type="button" class="am-row" id="am-place" data-add-kind="place"><span class="am-ico" style="color:#0F9D8A;background:#0F9D8A1A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span class="am-txt"><span class="am-main" id="am-place-main"></span><span class="am-sub" id="am-place-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
         <button type="button" class="am-row" id="am-friend-paste" data-add-kind="friend-paste"><span class="am-ico" style="color:#6B7A8F;background:#6B7A8F1A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 13h6M9 17h4"/></svg></span><span class="am-txt"><span class="am-main" id="am-friend-paste-main"></span><span class="am-sub" id="am-friend-paste-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="am-row" id="am-gmaps" data-add-kind="gmaps"><span class="am-ico" style="color:#6B7A8F;background:#6B7A8F1A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></span><span class="am-txt"><span class="am-main" id="am-gmaps-main">导入 Google 地图收藏</span><span class="am-sub" id="am-gmaps-sub">把谷歌地图里存的店搬过来</span></span><span class="am-chev" aria-hidden="true">›</span></button>
       </div>
       <div class="am-divider" role="separator"></div>
       <button type="button" class="am-whole" id="am-whole" data-add-kind="whole"></button>
@@ -319,13 +319,16 @@
         <button type="button" class="icon-btn sheet-close" data-close="settings-sheet" aria-label="关闭"></button>
       </div>
       <div class="more-actions">
-        <button type="button" class="more-btn" id="help-open-btn">使用说明</button>
+        <button type="button" class="more-btn more-btn-sub" id="help-open-btn" data-sub="不会用时点这里">使用说明</button>
         <button type="button" class="more-btn more-btn-sub" id="install-btn" data-sub="像 App 一样，点图标就打开">放到手机桌面</button>
         <button type="button" class="more-btn more-btn-sub" id="backup-export-share" data-sub="发个链接给同行的人，对方点开就能存好">分享我的行程</button>
         <button type="button" class="more-btn more-btn-sub" id="recommend-btn" data-sub="只发网址，不含你的行程">推荐这个工具</button>
-        <button type="button" class="more-btn" id="backup-import">导入</button>
-        <input type="file" id="backup-file" accept="application/json,.json" hidden>
-        <button type="button" class="more-btn" id="backup-export-full" title="含确认号和座位，仅自己保存">完整备份</button>
+        <!-- v7.0：『恢复备份』和『完整备份』放在同一组 -->
+        <div class="more-group" id="backup-group">
+          <button type="button" class="more-btn" id="backup-export-full" title="含确认号和座位，仅自己保存">完整备份</button>
+          <button type="button" class="more-btn more-btn-sub" id="backup-import" data-sub="用『完整备份』存的文件，找回全部行程">恢复备份</button>
+          <input type="file" id="backup-file" accept="application/json,.json" hidden>
+        </div>
       </div>
       <p class="settings-note">行程只存在你手机里，没有账号，我们看不到。看地图、找位置和导航时，看的区域、地址和邮编会发给地图和邮编查询服务。在国内搜地点时，搜的字会发给高德</p>
       <div class="version-block">
@@ -391,6 +394,39 @@
     </div>
   </div>
 
+  <!-- v7.0 详细备注和照片（二级页；照片只存在这台手机的 IndexedDB） -->
+  <div class="sheet note-sheet" id="note-sheet" hidden>
+    <div class="sheet-backdrop" data-close="note-sheet"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="note-sheet-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="note-sheet-title">详细备注</h2>
+        <button type="button" class="icon-btn sheet-close" data-close="note-sheet" aria-label="关闭"></button>
+      </div>
+      <label class="sr-only" for="note-detail-text">详细备注</label>
+      <textarea id="note-detail-text" class="note-detail-text" rows="5" maxlength="5000" placeholder="想记多少都行"></textarea>
+      <div class="photo-grid" id="note-photo-grid"></div>
+      <p class="helper-text note-photo-sub" id="note-photo-sub">照片只存在这台手机里，备份和分享都不带照片</p>
+      <input type="file" id="note-photo-file" accept="image/*" multiple hidden>
+    </div>
+  </div>
+
+  <!-- v7.0 导入 Google 地图收藏：截图交给 AI（主推）/ 导入谷歌导出的文件 -->
+  <div class="sheet" id="gmaps-sheet" hidden>
+    <div class="sheet-backdrop" data-close="gmaps-sheet"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="gmaps-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <button type="button" class="sheet-back" id="gmaps-back" aria-label="返回「添加什么？」">‹</button>
+        <h2 id="gmaps-title">导入 Google 地图收藏</h2>
+        <button type="button" class="icon-btn sheet-close" data-close="gmaps-sheet" aria-label="关闭"></button>
+      </div>
+      <button type="button" class="gm-opt gm-opt-primary" id="gmaps-ai"><span class="gm-main" id="gmaps-ai-main">截图交给 AI 整理</span><span class="gm-sub" id="gmaps-ai-sub">最省事</span></button>
+      <button type="button" class="gm-opt gm-opt-secondary" id="gmaps-file"><span class="gm-main" id="gmaps-file-main">导入谷歌导出的文件</span><span class="gm-sub" id="gmaps-file-sub">从 Google Takeout 下载的文件</span></button>
+      <input type="file" id="gmaps-file-input" accept=".csv,.json,.geojson" hidden>
+    </div>
+  </div>
+
   <div class="sheet confirm-sheet" id="confirm-sheet" hidden>
     <div class="sheet-backdrop" data-close="confirm-sheet"></div>
     <div class="confirm-panel" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-sub">
@@ -444,7 +480,7 @@
       <!-- v6：「清空本机数据」挪到使用说明最下面，离「清空这趟」远一点 -->
       <div class="help-danger"><button type="button" class="more-btn more-btn-danger" id="backup-clear">清空本机数据</button></div>
       <div class="help-foot">
-        <label><input type="checkbox" id="help-dont-show"> 不再自动弹出</label>
+        <label hidden><input type="checkbox" id="help-dont-show"> 不再自动弹出</label>
         <button type="button" class="help-ok" id="help-ok">知道了</button>
       </div>
     </div>
@@ -522,10 +558,9 @@
         <button type="button" class="icon-btn sheet-close" data-close="share-link-sheet" aria-label="关闭"></button>
       </div>
       <label class="share-link-notes" id="share-link-notes-label"><input type="checkbox" id="share-link-notes"> <span>把备注也分享出去</span></label>
-      <p class="share-link-hint" id="share-link-hint">拿到链接的人都能看到这趟行程</p>
+      <p class="share-link-hint" id="share-link-hint">拿到链接的人都能看到这趟行程，照片不会发出去</p>
       <button type="button" class="primary-btn" id="share-link-go">发链接</button>
-      <button type="button" class="share-link-alt" id="share-link-text">改发文字</button>
-      <p class="share-link-alt-hint" id="share-link-alt-hint">链接打不开时用这个</p>
+      <button type="button" class="secondary-btn share-link-alt" id="share-link-text">链接打不开？改发文字</button>
     </div>
   </div>
 
@@ -535,6 +570,7 @@
       <h2 class="friend-share-title" id="friend-share-title">朋友分享了一趟行程</h2>
       <p class="friend-share-sub" id="friend-share-sub"></p>
       <button type="button" class="friend-share-save" id="friend-share-save">存到我的行程</button>
+      <button type="button" class="secondary-btn friend-share-copy" id="friend-share-copy">已装到桌面？复制行程</button>
       <button type="button" class="friend-share-no" id="friend-share-no">不要</button>
     </div>
   </div>
@@ -574,6 +610,11 @@
   <script src="./ai-prompt.js"></script>
   <script src="./backup.js"></script>
   <script src="./share-link.js"></script>
+  <script src="./visited.js"></script>
+  <script src="./photos.js"></script>
+  <script src="./trip-order.js"></script>
+  <script src="./drag-scroll.js"></script>
+  <script src="./gmaps-import.js"></script>
   <script src="./legs.js"></script>
   <script src="./calendar.js"></script>
   <script src="./recommend.js"></script>

@@ -2374,6 +2374,8 @@ body.ig-open .add-dock, body.ig-open .locate-btn { visibility: hidden; }
 .nav-line { margin: 4px 0 0; font-size: 12px; color: #8A9099; line-height: 1.4; }
 .nav-fix-link { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 4px 0 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #0F9D8A; cursor: pointer; }
 .card-nav, .detail-nav { margin: 8px 0 4px; }
+/* 互审：展开后的「看位置」按内容宽度，不裁右边 */
+.card-nav .nav-look { flex: none; width: auto; padding: 6px 12px; white-space: nowrap; }
 
 /* ---------- v5.2 图标选择器：4×2，不横向滚动；52px 圆按钮，下方两个字 ---------- */
 .icon-pick-row { margin: 10px 0 4px; }
@@ -3658,3 +3660,280 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   font-size: 15px;
   cursor: pointer;
 }
+
+
+/* =====================================================================
+   v7.0（UI插画设计大师 定稿）：去新手教程，界面自己说明
+   ===================================================================== */
+
+/* ---- 三级区分：主按钮（每屏最多 1 个）/ 次按钮 / 纯说明文字 ---- */
+.primary-btn {
+  min-height: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: #0F9D8A;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+.secondary-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  border: 1px solid #E3E7EC;
+  border-radius: 12px;
+  background: #fff;
+  color: #16332F;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.helper-text {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6B7A8F;
+  border: 0;
+  background: none;
+}
+
+/* ---- 空行程：一句话 + 一个大号主按钮 ---- */
+.empty-state.empty-trip { padding: 96px 24px 24px; display: flex; flex-direction: column; align-items: center; }
+.empty-state.empty-trip strong { font-size: 18px; font-weight: 700; color: #16332F; }
+.empty-state.empty-trip .empty-add-btn { width: auto; min-width: 220px; padding: 0 24px; margin-top: 20px; }
+
+/* ---- 分享弹窗：『链接打不开？改发文字』是带边框的次按钮，在『发链接』下面 12px ---- */
+#share-link-sheet .share-link-alt.secondary-btn {
+  margin: 12px 0 0;
+  height: 44px;
+  border: 1px solid #E3E7EC;
+  border-radius: 12px;
+  background: #fff;
+  color: #16332F;
+  font-size: 14px;
+}
+/* 收到分享：『已装到桌面？复制行程』在『存到我的行程』下面 10px */
+.friend-share-card .friend-share-copy { margin-top: 10px; }
+
+/* ---- 「还没定哪天」「待确认日期」和「没定时间」一个样：绿色竖条 + 中间竖线，不用虚线左边 ---- */
+.undated-block .card,
+.pending-block .card { border-left: 0; }
+.undated-block .card .card-stripe,
+.pending-block .card .card-stripe { display: block; }
+.undated-block .day-rail::before,
+.pending-block .day-rail::before { display: block; }
+.undated-block.is-empty .day-rail::before { display: none; }
+.pending-block .card.is-pending { background: #fff; --type: #0F9D8A; box-shadow: var(--shadow); }
+.pending-block .card.is-pending .card-stripe { background: var(--type, #0F9D8A); }
+
+/* ---- 「去过了」 ---- */
+.visited-row { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.visited-pill {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #E3E7EC;
+  border-radius: 16px;
+  background: #fff;
+  color: #16332F;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.visited-pill.is-on { border-color: #E6F5F3; background: #E6F5F3; color: #0F9D8A; }
+.visited-auto { font-size: 12px; color: #6B7A8F; }
+/* 互审：外层卡片不透明（白底挡住时间轴虚线），只让里面的内容变淡 */
+.card.is-visited:not(.is-open) { background: #FFFFFF; opacity: 1; }
+.card.is-visited:not(.is-open) > .card-stripe,
+.card.is-visited:not(.is-open) > .card-main,
+.card.is-visited:not(.is-open) > .card-del { opacity: 0.62; }
+.card-name .visited-check { width: 14px; height: 14px; margin-right: 4px; vertical-align: -1px; flex: none; }
+
+/* ---- 简短备注 + 「详细备注和照片 ›」 ---- */
+.note-block { margin: 10px 0 4px; }
+.note-input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #E3E7EC;
+  border-radius: 10px;
+  background: #fff;
+  color: #16332F;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.note-input::placeholder { color: #9AA6B2; }
+.note-input:focus { outline: none; border-color: #0F9D8A; }
+.note-detail-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0F9D8A;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- 详细备注二级页：长备注 + 3 列照片 ---- */
+.note-detail-text {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px solid #E3E7EC;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #16332F;
+  resize: none;
+  box-sizing: border-box;
+}
+.note-detail-text:focus { outline: none; border-color: #0F9D8A; }
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.photo-cell { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: #F1F5F9; }
+.photo-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(22, 51, 47, 0.6);
+  color: #fff;
+  font-size: 18px;
+  line-height: 28px;
+  padding: 0;
+  cursor: pointer;
+}
+.photo-add {
+  aspect-ratio: 1 / 1;
+  border: 1px dashed #94A3B8;
+  border-radius: 10px;
+  background: #fff;
+  color: #16332F;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.note-photo-sub { margin-top: 10px; }
+.note-sheet .sheet-panel { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- 「我的行程」：拖动手柄 + 「···」菜单 + 置顶 ---- */
+.trip-row { position: relative; padding-left: 8px; }
+.trip-handle {
+  flex: none;
+  width: 24px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.trip-more {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #F1F5F9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.trip-pin { width: 14px; height: 14px; flex: none; }
+.trip-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trip-menu {
+  position: absolute;
+  right: 16px;
+  top: calc(100% - 6px);
+  z-index: 5;
+  min-width: 140px;
+  padding: 6px 0;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #E3E7EC;
+  box-shadow: 0 8px 24px rgba(22, 51, 47, 0.12);
+}
+.trip-menu-item {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 15px;
+  color: #16332F;
+  cursor: pointer;
+}
+.trip-menu-item.is-danger { color: #DC2626; }
+.trip-row.has-menu { z-index: 4; }
+.trip-row.is-drag-source { opacity: 0.35; }
+.trip-drag-clone {
+  position: fixed;
+  z-index: 80;
+  list-style: none;
+  background: #fff;
+  border-radius: 12px;
+  transform: scale(1.02);
+  box-shadow: 0 12px 28px rgba(22, 51, 47, 0.18);
+  pointer-events: none;
+}
+.trip-drop-line { list-style: none; height: 0; margin: 0 16px; border-top: 2px solid #0F9D8A; }
+
+/* ---- 拖动卡片：轻微浮起 ---- */
+.is-drag-clone.is-lifting { transform: scale(1.02); box-shadow: 0 12px 28px rgba(22, 51, 47, 0.18); }
+
+/* ---- 拖动时挡住下拉刷新 / 回弹 ---- */
+html.is-drag-scrolling,
+html.is-drag-scrolling body { overscroll-behavior: none; touch-action: none; }
+
+/* ---- 添加页：「加酒店」和「加地点」同一个布局（上面一样有「用 AI 帮我整理」） ---- */
+#add-sheet.is-hotel #ai-big-btn { display: flex !important; }
+#add-sheet.is-hotel #ai-help:not([hidden]) { display: block !important; }
+#add-sheet.is-hotel #manual-fold { display: block !important; }
+/* 整份行程截图 / 加机票 / 谷歌收藏截图：只有 AI 三步，没有搜索框和手动填写 */
+#add-sheet.is-ai-only #add-search-block,
+#add-sheet.is-ai-only #manual-fold,
+#add-sheet.is-ai-only #ai-big-btn { display: none !important; }
+
+/* ---- 导入 Google 地图收藏：两个选项 ---- */
+.gm-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.gm-opt-primary { min-height: 64px; border: 0; background: #0F9D8A; color: #fff; }
+.gm-opt-secondary { min-height: 60px; border: 1px solid #E3E7EC; background: #fff; color: #16332F; border-radius: 12px; }
+.gm-main { font-size: 15px; font-weight: 700; }
+.gm-sub { margin-top: 2px; font-size: 13px; opacity: 0.85; }
+.gm-opt-secondary .gm-sub { color: #6B7A8F; opacity: 1; }
+#gmaps-sheet .sheet-panel { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---- 设置：『完整备份』『恢复备份』同一组 ---- */
+.more-group { display: flex; flex-direction: column; gap: 0; border: 1px solid #E3E7EC; border-radius: 12px; overflow: hidden; }
+.more-group .more-btn { border-radius: 0; border: 0; }
+.more-group .more-btn + .more-btn { border-top: 1px solid #E3E7EC; }
+

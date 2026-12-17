@@ -159,15 +159,16 @@ check("same trip id already on the phone: tripConflicts lists it (not for a lone
   assert.ok(device.places.some((p) => p.note === "旧备注"), "the old trip's place and note stay in the place library");
 });
 
-check("import dialog: 「已经有一趟『…』了」, 覆盖 / 另存一份 / 取消; 取消 or tapping outside imports nothing", function () {
+check("v7.0 import dialog: 「「名字」已经有了，要怎么办？」 用备份的替换 / 另存一份; tapping outside imports nothing", function () {
   const fs = require("fs");
   const tl = fs.readFileSync(__dirname + "/timeline.js", "utf8");
   const bk = fs.readFileSync(__dirname + "/backup.js", "utf8");
   const html = fs.readFileSync(__dirname + "/index.html", "utf8");
-  assert.ok(/return "已经有一趟『" \+ \(name \|\| "我的行程"\) \+ "』了";/.test(tl));
-  assert.ok(tl.indexOf('{ sub: "覆盖会换掉原来的内容", overwrite: "覆盖", copy: "另存一份", cancel: "取消" }') !== -1);
+  assert.ok(tl.indexOf('return "「" + (name || "我的行程") + "」已经有了，要怎么办？";') !== -1);
+  assert.ok(tl.indexOf('{ overwrite: "用备份的替换", copy: "另存一份" }') !== -1);
+  assert.ok(/onCancel: function \(\) \{ answered = true; answers\[c\.id\] = "copy"; \}/.test(tl), "另存一份 = cancel button");
   assert.ok(/onClose: function \(\) \{\s*if \(answered\) next\(\);\s*else done\(null\);/.test(tl), "not answered → done(null)");
-  assert.ok(/app\.askTripConflicts\(clashes, function \(answers\) \{\s*if \(answers\) run\(answers\);/.test(bk), "done(null) → nothing imported");
+  assert.ok(/app\.askTripConflicts\(clashes, function \(answers\) \{\s*if \(answers\) runRestore\(data, "merge", answers\);/.test(bk), "done(null) → nothing imported");
   assert.ok(/id="confirm-alt" hidden/.test(html), "third button in the confirm box");
   assert.ok(tl.indexOf("这趟已经有了，覆盖还是另存一份") === -1, "old wording gone");
 });

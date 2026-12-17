@@ -20,7 +20,7 @@ function check(name, fn) {
 check("help: 3 tiers as cards; only tier 1 on first open; privacy line; 常用 grid incl. 多个行程; FAQ collapsed", function () {
   const tl = fs.readFileSync(__dirname + "/timeline.js", "utf8");
   const css = fs.readFileSync(__dirname + "/styles.css", "utf8");
-  assert.ok(tl.indexOf('title: "新手先看这 4 条"') !== -1 && tl.indexOf('title: "常用"') !== -1 && tl.indexOf('title: "需要时再看"') !== -1);
+  assert.ok(tl.indexOf('title: "先看这 4 条"') !== -1 && tl.indexOf('title: "常用"') !== -1 && tl.indexOf('title: "需要时再看"') !== -1);
   assert.ok(tl.indexOf('var HELP_PRIVACY_LINE = "发截图前，把护照号、银行卡、手机号裁掉或涂掉";') !== -1 && /class="help-alert-ico" viewBox="0 0 14 14" width="14" height="14"/.test(tl));
   /* 界面不用 emoji（公告 / 更新记录文案和分享文字除外） */
   const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{FE0F}]/u;
@@ -40,14 +40,14 @@ check("help: 3 tiers as cards; only tier 1 on first open; privacy line; 常用 g
   ["看行程", "改和删", "地图", "分享我的行程", "放到桌面", "多个行程"].forEach((t) => assert.ok(tl.indexOf('title: "' + t + '"') !== -1, t));
   /* 第 3 层原文（广告文案宣传大师） */
   [
-    '{ q: "换手机", a: "在设置里点『完整备份』，到新手机上点『导入』" }',
+    '{ q: "换手机", a: "在设置里点『完整备份』，到新手机上点『恢复备份』" }',
     '{ q: "更新", a: "看到「有新版本」就点『立即更新』，行程不会丢。还是旧版，就把网页彻底关掉再打开" }',
     '{ q: "隐私", a: "行程只存在你手机里，没有账号，我们看不到。看地图、找位置和导航时，看的区域、地址和邮编会发给地图和邮编查询服务。在国内搜地点时，搜的字会发给高德" }',
     '{ q: "清空", a: "在使用说明最下面点『清空本机数据』，会删掉所有行程" }' /* v6：按钮挪到使用说明最下面 */
   ].forEach((l) => assert.ok(tl.indexOf(l) !== -1, l));
   /* 文案里提到的按钮名、行为都真实存在 */
   const html = fs.readFileSync(__dirname + "/index.html", "utf8");
-  ['id="backup-export-full"', ">完整备份<", ">导入<", ">清空本机数据<", 'id="locate-btn"'].forEach((k) => assert.ok(html.indexOf(k) !== -1, k));
+  ['id="backup-export-full"', ">完整备份<", ">恢复备份<", ">清空本机数据<", 'id="locate-btn"'].forEach((k) => assert.ok(html.indexOf(k) !== -1, k));
   const B = require("./backup.js");
   const shared = B.redactItem({ nameZh: "示例航班", confirmationNo: "ABC123", seat: "12A", note: "确认号 ABC123 座位 12A 靠窗" });
   assert.ok(!shared.confirmationNo && !shared.seat && shared.note === "靠窗", "分享我的行程 hides 订单号 / 座位");
@@ -124,7 +124,7 @@ check("v5.4 nav: one 带我去 round button on the card; 看位置 stays in the 
   assert.ok((/class="card-go-btn"/.test(tl) || tl.indexOf('mapLinkAttrs("card-go-btn"') !== -1) && /function locArrowSvg/.test(tl), "round current-location button");
   assert.ok(!/\.card\.is-open \.card-go-btn \{ display: none/.test(css), "button stays visible when expanded");
   assert.ok(!/legPillHtml\(Legs\.firstOfDayPill/.test(tl), "no pill before the first stop");
-  assert.ok(/legPillHtml\(Legs\.navPillSpec/.test(tl), "pills between stops");
+  assert.ok(/(legPillHtml\(Legs\.navPillSpec|var spec = Legs\.navPillSpec\(item, next\);)/.test(tl), "pills between stops");
   const cs = tl.slice(tl.indexOf("function connectorSlot"), tl.indexOf("function legPillHtml"));
   assert.ok(/if \(conn\.kind === "transfer"\) return transferHtml\(conn\.label(?:, conn\.changeAirport)?\);/.test(cs), "layover bars remain");
   assert.ok(/\.card\.is-open \.card-extra \{ display: block; \}/.test(css), "extra still expands");
