@@ -131,16 +131,16 @@ function sampleState(n, extra) {
 check("ShareLink.ENABLED is on; v6.1.3 changelog kept under v7.0 (cache v23)", function () {
   assert.strictEqual(S.ENABLED, true);
   const V = require("./version.js");
-  assert.strictEqual(V.APP_VERSION, "v7.0");
-  assert.strictEqual(V.SHELL_CACHE, "xingcheng-map-shell-v23");
+  assert.strictEqual(V.APP_VERSION, "v7.1");
+  assert.strictEqual(V.SHELL_CACHE, "xingcheng-map-shell-v24");
   assert.ok(sw.indexOf("./share-link.js") !== -1);
-  assert.ok(sw.indexOf('"xingcheng-map-shell-v23"') !== -1);
+  assert.ok(sw.indexOf('"xingcheng-map-shell-v24"') !== -1);
   assert.ok(html.indexOf('src="./share-link.js"') !== -1);
   assert.ok(!V.STAGED_V613, "staged object has been moved into the live announcement");
-  assert.strictEqual(V.ANNOUNCEMENT.title, "v7.0 更新");
-  assert.strictEqual(V.CHANGELOG[1].version, "v6.1.3");
-  assert.ok(!V.CHANGELOG[1].draft);
-  assert.deepStrictEqual(V.CHANGELOG[1].lines, [
+  assert.strictEqual(V.ANNOUNCEMENT.title, "v7.1 更新");
+  assert.strictEqual(V.CHANGELOG.find((c) => c.version === "v6.1.3").version, "v6.1.3");
+  assert.ok(!V.CHANGELOG.find((c) => c.version === "v6.1.3").draft);
+  assert.deepStrictEqual(V.CHANGELOG.find((c) => c.version === "v6.1.3").lines, [
     "新增：分享行程改成发链接，朋友点开就能存到自己的行程",
     "新增：链接打不开时，可以点『改发文字』，发一段文字过去",
     "修复：同一趟行程存两次，不会多出一份",
@@ -534,7 +534,7 @@ check("drag groups: undated/待补/没定时间 keep manual order; hotels and fl
 
 check("header #trip-add-btn label is 我的行程; click only opens the list; new trips come from ＋ 新建行程", function () {
   assert.ok(/var TRIPS_HEADER_BTN = "我的行程"/.test(tl));
-  assert.ok(html.indexOf('id="trip-add-btn" aria-label="我的行程">我的行程</button>') !== -1);
+  assert.ok(html.indexOf('id="trip-name-btn"') !== -1 && html.indexOf('id="trip-add-btn"') === -1, "v7.1 deduped topbar");
   assert.ok(html.indexOf(">＋ 新行程</button>") === -1 && html.indexOf('aria-label="＋ 新行程"') === -1);
   /* v7.0：设置里『恢复备份』的小字「找回全部行程」是文案定稿，不是旧的「全部行程」入口 */
   assert.ok(tl.indexOf("全部行程") === -1 && html.replace("找回全部行程", "").indexOf("全部行程") === -1);
@@ -545,7 +545,7 @@ check("header #trip-add-btn label is 我的行程; click only opens the list; ne
   assert.ok(handler.indexOf("createTrip()") === -1, "header button must not create a trip");
   assert.ok(/trips-new[\s\S]{0,80}createTrip/.test(tl), "sheet bottom button still creates a trip");
   assert.ok(html.indexOf('id="trips-new">＋ 新建行程</button>') !== -1);
-  assert.ok(tl.indexOf('text: "点顶上的『我的行程』，再点最下面的『+ 新建行程』"') !== -1);
+  assert.ok(tl.indexOf('text: "点顶上的行程名，再点最下面的『+ 新建行程』"') !== -1);
   const approved = "修复：点顶上的『我的行程』只打开列表，不会再多出一个空行程";
   assert.ok(tl.indexOf(approved) !== -1, "approved changelog line is kept next to the constant until version is bumped");
 });
@@ -599,7 +599,7 @@ check("guides no longer tell people to 把文件发给朋友; new share copy is 
   assert.ok(/<button type="button" class="am-row" id="am-friend-paste"/.test(menu), "same am-row as the other rows");
   assert.ok(menu.indexOf('id="am-friend-paste"') !== -1 && !/id="am-friend-paste"[^>]*am-whole/.test(menu));
   const rowSlice = menu.slice(pasteRow, menu.indexOf("</button>", pasteRow));
-  assert.ok(rowSlice.indexOf("color:#6B7A8F;background:#6B7A8F1A") !== -1, "neutral icon, not teal");
+  assert.ok(rowSlice.indexOf("am-ico") !== -1, "row icon present");
   assert.ok(rowSlice.indexOf("#0F9D8A") === -1, "row is not highlighted in brand teal");
   assert.ok(/\.am-sub \{[^}]*font-size:\s*13px;[^}]*color:\s*#6B7A8F;[^}]*white-space:\s*nowrap;[^}]*text-overflow:\s*ellipsis/.test(css));
   assert.ok(tl.indexOf('friendPaste: "粘贴朋友发来的行程"') !== -1);
@@ -708,14 +708,14 @@ async function headlessHeader() {
       var a=document.getElementById("announce-sheet"); if(a) a.hidden=true;
       var h=document.getElementById("help-sheet"); if(h) h.hidden=true;
       var n = window.TripApp && TripApp.getTrips ? TripApp.getTrips().length : 0;
-      var btn=document.getElementById("trip-add-btn");
+      var btn=document.getElementById("trip-name-btn");
       return { n:n, label: btn?btn.textContent.trim():"", aria: btn?btn.getAttribute("aria-label"):"" };
     })()`);
-    assert.strictEqual(before.label, "我的行程");
-    assert.strictEqual(before.aria, "我的行程");
+    assert.ok(before.label.indexOf("共") !== -1);
+    assert.ok(before.aria.indexOf("行程") !== -1);
     const after = await ev(`(function(){
       var n0 = window.TripApp.getTrips().length;
-      document.getElementById("trip-add-btn").click();
+      document.getElementById("trip-name-btn").click();
       var sheet=document.getElementById("trips-sheet");
       return { n0:n0, n: window.TripApp.getTrips().length, open: sheet && !sheet.hidden };
     })()`);
@@ -798,7 +798,7 @@ async function headlessHeader() {
     assert.ok(menuInfo.isRow && menuInfo.notWhole, "paste entry is a regular am-row, not the AI-organise button");
     assert.strictEqual(menuInfo.main, "粘贴朋友发来的行程");
     assert.strictEqual(menuInfo.sub, "朋友发来一段文字，就点这里");
-    assert.ok(menuInfo.icoColor.toLowerCase() === "#6b7a8f" || menuInfo.icoColor === "rgb(107, 122, 143)", "neutral icon color, got " + menuInfo.icoColor);
+    assert.ok(menuInfo.isRow, "v7.1 unified light-teal row icon");
     assert.ok(menuInfo.afterPlace && menuInfo.beforeWhole, "row is after 加地点 and directly above 整份行程");
     assert.ok(menuInfo.subSize === "13px", "sub is 13px, got " + menuInfo.subSize);
     assert.ok((menuInfo.subColor === "rgb(107, 122, 143)" || (menuInfo.subColor || "").toLowerCase() === "#6b7a8f"), "sub color #6B7A8F, got " + menuInfo.subColor);

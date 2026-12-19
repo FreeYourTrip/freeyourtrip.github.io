@@ -1,12 +1,12 @@
 /* 行程地图 — 移动优先。一种品牌色用于按钮、选中日期和连接胶囊。 */
 :root {
-  --bg: #FBF6EE;
+  --bg: #F8F7F4;
   --surface: #ffffff;
   --ink: #16332F;
-  --ink-soft: #4a5856;
-  --line: #eadfce;
+  --ink-soft: #6B7A8F;
+  --line: #E3E7EC;
   --brand: #0F9D8A;
-  --danger: #9b1c1c;
+  --danger: #DC2626;
   --dash: #d2c6b4;
   --shadow: 0 2px 10px rgba(22, 51, 47, 0.07);
   --radius: 18px;
@@ -3937,3 +3937,612 @@ html.is-drag-scrolling body { overscroll-behavior: none; touch-action: none; }
 .more-group .more-btn { border-radius: 0; border: 0; }
 .more-group .more-btn + .more-btn { border-top: 1px solid #E3E7EC; }
 
+
+
+/* =========================================================
+ * v7.1 暖白青绿视觉升级 + 底部三栏 + 收藏 / 足迹 + 收藏勾选列表
+ * ========================================================= */
+html, body {
+  background: #F8F7F4;
+  color: #16332F;
+}
+
+.topbar {
+  background: #FFFFFF !important;
+  color: #16332F !important;
+  border-bottom: 1px solid #E3E7EC !important;
+  box-shadow: none !important;
+  padding: 10px 16px 12px !important;
+}
+
+.brand-name {
+  color: #16332F;
+}
+
+.brand-free {
+  color: #16332F;
+}
+
+.topbar .trip-name {
+  background: #EFECE6 !important;
+  color: #16332F !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  height: auto !important;
+  min-height: 32px !important;
+}
+.topbar .trip-name::before {
+  display: none !important;
+}
+.topbar .trip-name .trip-count {
+  color: #6B7A8F;
+  font-weight: 500;
+}
+
+.topbar .top-action {
+  border: 1px solid #E3E7EC !important;
+  background: #FFFFFF !important;
+  color: #16332F !important;
+  border-radius: 10px !important;
+  padding: 7px 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+body.tab-fav .topbar .trip-line,
+body.tab-foot .topbar .trip-line,
+body.tab-fav .day-chips,
+body.tab-foot .day-chips,
+body.tab-fav #trip-dock,
+body.tab-foot #trip-dock,
+body.tab-fav .install-banner,
+body.tab-foot .install-banner {
+  display: none !important;
+}
+
+/* 卡片暖白留白风格 */
+.card {
+  background: #FFFFFF;
+  border: 1px solid #E3E7EC;
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.card-star-btn {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #94A3B8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-left: 2px;
+}
+.card-star-btn.is-starred {
+  background: #FFF6E8;
+  color: #C9842A;
+}
+.card-star-btn.is-starred svg {
+  fill: #E8A33D;
+  stroke: #C9842A;
+}
+
+/* 底部三栏 Tabbar */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #FFFFFF;
+  border-top: 1px solid #E3E7EC;
+  display: flex;
+  align-items: stretch;
+}
+.tab-item {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: #6B7A8F;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-item.is-on {
+  color: #0F9D8A;
+}
+.tab-item.is-on svg {
+  stroke: #0F9D8A;
+}
+
+/* 行程页底部地图/添加停靠栏，稳稳架在 tabbar 上方 */
+.add-dock {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 35 !important;
+  padding: 8px 16px 10px !important;
+  background: #F8F7F4 !important;
+  border-top: 0 !important;
+  display: flex;
+  gap: 10px;
+}
+.add-dock .view-toggle {
+  width: 56px;
+  height: 52px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid #E3E7EC;
+  color: #16332F;
+  box-shadow: none;
+}
+.add-dock .add-bar {
+  height: 52px;
+  border-radius: 16px;
+  background: #0F9D8A;
+  color: #FFFFFF;
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* 主区域给底部 dock + tabbar 留足空间 */
+#list-view {
+  padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px)) !important;
+}
+#map-view {
+  bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 抽屉与「添加什么？」选项行 */
+.sheet-panel {
+  border-radius: 22px 22px 0 0 !important;
+  background: #FFFFFF !important;
+}
+.sheet-handle {
+  width: 36px !important;
+  height: 4px !important;
+  border-radius: 2px !important;
+  background: #E3E7EC !important;
+}
+.add-menu .am-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.add-menu .am-row {
+  height: auto !important;
+  min-height: 64px;
+  padding: 12px !important;
+  border: 1px solid #E3E7EC !important;
+  border-radius: 14px !important;
+  background: #FFFFFF;
+}
+.add-menu .am-row:active {
+  background: #F8F7F4;
+}
+.add-menu .am-ico,
+.v71-am-ico {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 12px !important;
+  background: #E6F5F3 !important;
+  color: #0F9D8A !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.add-menu .am-main {
+  font-size: 16px;
+  font-weight: 700;
+  color: #16332F;
+}
+.add-menu .am-sub {
+  font-size: 13px;
+  color: #6B7A8F;
+  margin-top: 2px;
+}
+.add-menu .am-chev {
+  color: #94A3B8;
+  font-size: 18px;
+}
+
+/* 深色撤销 Toast */
+.toast {
+  background: #16332F !important;
+  color: #FFFFFF !important;
+  border-radius: 14px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 12px 16px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  bottom: calc(138px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 16px !important;
+  right: 16px !important;
+  transform: none !important;
+  max-width: none !important;
+  width: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  z-index: 90 !important;
+}
+body.tab-fav .toast,
+body.tab-foot .toast {
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.toast #toast-undo {
+  min-height: 0 !important;
+  height: auto !important;
+  line-height: 20px !important;
+  padding: 0 8px !important;
+  color: #7ED9CB !important;
+  background: transparent !important;
+  border: 0 !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  padding: 4px 8px !important;
+  cursor: pointer;
+}
+
+/* 收藏页 & 足迹页 */
+.v71-page {
+  padding: 14px 16px calc(148px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100vh - 120px);
+}
+.v71-page[hidden] {
+  display: none !important;
+}
+.v71-page-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #16332F;
+}
+.v71-search-wrap {
+  height: 44px;
+  border: 1px solid #E3E7EC;
+  border-radius: 12px;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: #6B7A8F;
+}
+.v71-search-input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 15px;
+  color: #16332F;
+  min-width: 0;
+}
+.v71-search-input::placeholder {
+  color: #6B7A8F;
+}
+.v71-filters {
+  display: flex;
+  gap: 8px;
+}
+.v71-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #E3E7EC;
+  background: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  color: #16332F;
+  cursor: pointer;
+}
+.v71-pill.is-on {
+  background: #0F9D8A;
+  border-color: #0F9D8A;
+  color: #FFFFFF;
+}
+.v71-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.v71-group-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6B7A8F;
+  margin: 4px 0 0;
+}
+.v71-card {
+  background: #FFFFFF;
+  border: 1px solid #E3E7EC;
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v71-star-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #FFF6E8;
+  color: #C9842A;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.v71-star-badge svg {
+  fill: #E8A33D;
+  stroke: #C9842A;
+}
+.v71-foot-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #E6F5F3;
+  color: #0F9D8A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.v71-card-meta {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.v71-card-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #16332F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v71-card-sub {
+  font-size: 13px;
+  color: #6B7A8F;
+  margin-top: 3px;
+  white-space: normal;
+  line-height: 1.45;
+}
+.v71-card-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.v71-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0F9D8A;
+  background: #E6F5F3;
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.v71-add-trip-btn {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0F9D8A;
+  background: #FFFFFF;
+  border: 1px solid #0F9D8A;
+  border-radius: 999px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.v71-empty {
+  text-align: center;
+  color: #6B7A8F;
+  font-size: 15px;
+  padding: 40px 20px;
+  line-height: 1.6;
+}
+
+/* 收藏页底部双按钮 */
+.v71-fav-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  z-index: 36;
+  isolation: isolate;
+  padding: 10px 16px;
+  background: #F8F7F4;
+  display: flex;
+  gap: 8px;
+}
+.v71-btn-ghost {
+  height: 48px;
+  border-radius: 14px;
+  border: 1px dashed #0F9D8A;
+  color: #0F9D8A;
+  background: #FFFFFF;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.v71-btn-main {
+  height: 48px;
+  border-radius: 14px;
+  border: 0;
+  background: #0F9D8A;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  flex: 1;
+  cursor: pointer;
+}
+
+/* 交通表单 & 收藏表单 */
+.v71-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.v71-form label,
+.v71-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6B7A8F;
+}
+.v71-form input,
+.v71-form select,
+#fav-paste-text {
+  width: 100%;
+  border: 1px solid #E3E7EC;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 15px;
+  background: #FFFFFF;
+  color: #16332F;
+}
+.v71-helper {
+  margin: -2px 0 4px;
+  font-size: 13px;
+  color: #6B7A8F;
+}
+.v71-seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.v71-seg-btn {
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #E3E7EC;
+  background: #FFFFFF;
+  color: #16332F;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v71-seg-btn.is-on {
+  background: #0F9D8A;
+  border-color: #0F9D8A;
+  color: #FFFFFF;
+}
+
+/* 加完交通/酒店后的收藏勾选列表抽屉 */
+.v71-picker-panel {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.v71-picker-list {
+  max-height: 48vh;
+  overflow-y: auto;
+  margin: 4px 0 12px;
+}
+.v71-picker-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #EEF1F4;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  text-align: left;
+  cursor: pointer;
+}
+.v71-picker-row:last-child {
+  border-bottom: 0;
+}
+.v71-check {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 2px solid #C5CED6;
+  background: #FFFFFF;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+}
+.v71-picker-row.is-checked .v71-check {
+  background: #0F9D8A;
+  border-color: #0F9D8A;
+}
+.v71-picker-meta {
+  flex: 1;
+  min-width: 0;
+}
+.v71-picker-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #16332F;
+}
+.v71-dist-near {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F9D8A;
+  margin-top: 2px;
+}
+.v71-dist-far {
+  font-size: 13px;
+  color: #6B7A8F;
+  margin-top: 2px;
+}
+.v71-picker-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.v71-picker-never {
+  border: 0;
+  background: transparent;
+  color: #6B7A8F;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.v71-picker-go {
+  flex: 1;
+  height: 48px;
+  border-radius: 14px;
+  border: 0;
+  background: #0F9D8A;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.v71-picker-go:disabled {
+  background: #C9D4D2;
+  color: #FFFFFF;
+  cursor: default;
+}
+
+.v71-nw { white-space: nowrap; }

@@ -280,7 +280,7 @@ check("location never persisted: candidates and map-pick state live in memory; n
   const days = tl.slice(tl.indexOf("function dayArgsFor"), tl.indexOf("function locPinSvg"));
   assert.ok(/TripName\.dayArea\(items, day, opts\)/.test(days), "area comes from trip items only");
   const sw = read("sw.js");
-  assert.ok(sw.indexOf('"./fix-cand.js"') !== -1 && sw.indexOf('"xingcheng-map-shell-v23"') !== -1);
+  assert.ok(sw.indexOf('"./fix-cand.js"') !== -1 && sw.indexOf('"xingcheng-map-shell-v24"') !== -1);
   assert.ok(/<script src="\.\/fix-cand\.js"><\/script>\s*/.test(html) && html.indexOf("fix-cand.js") < html.indexOf("<script src=\"./timeline.js\""));
 });
 
@@ -317,20 +317,20 @@ check("UI: while a card lists candidates, the grey 带我去 / 看位置 row and
 check("「＋ 添加」 opens 「添加什么？」: 加机票 / 加酒店 / 加地点 + whole-trip AI button; final copy in one constant; UI values", function () {
   const C = tl.slice(tl.indexOf("var ADD_MENU_COPY = {"), tl.indexOf("var addPreset"));
   [
-    'title: "添加什么？"', 'flight: "加机票"', 'flightSub: "截图交给 AI，自动整理"', 'hotel: "加酒店"', 'hotelSub: "搜酒店名，点一下加进行程"',
+    'title: "添加什么？"', 'flight: "加交通"', 'flightSub: "飞机、火车、轮船、大巴都能加"', 'hotel: "加酒店"', 'hotelSub: "搜酒店名，点一下加进行程"',
     'place: "加地点"', 'placeSub: "吃的、玩的、逛的"', 'whole: "有整份行程截图？交给 AI 一次整理 ›"',
     'hotelPlaceholder: "输入酒店名，或粘贴地址"', 'placePlaceholder: "输入店名，或粘贴地址"'
   ].forEach((x) => assert.ok(C.indexOf(x) !== -1, x));
   assert.ok(/\$\("add-fab"\)\.addEventListener\("click", openAddMenu\);/.test(tl), "＋ 添加 → menu");
   const open = tl.slice(tl.indexOf("function openAddFor"), tl.indexOf("function bindAddMenu"));
-  assert.ok(/kind === "flight" \|\| kind === "whole"[\s\S]*?openAiWizard\(true\)/.test(open), "加机票 and the whole-trip button open the AI wizard");
+  assert.ok(/kind === "flight"[\s\S]*?openTransportSheet\(\)/.test(open) && /kind === "whole"[\s\S]*?openAiWizard\(true\)/.test(open), "加交通 opens transport sheet and whole-trip opens AI wizard");
   assert.ok(/setAddPreset\(kind\);\s*openSheet\("add-sheet"\);/.test(open), "加酒店 / 加地点 open the search page");
   const preset = tl.slice(tl.indexOf("function setAddPreset"), tl.indexOf("function openAddFor"));
   assert.ok(/addPreset = kind === "hotel" \? "酒店" : "";/.test(preset) && /hotelPlaceholder : ADD_MENU_COPY\.placePlaceholder/.test(preset));
   assert.ok(/addPreset \|\| guessLabel\(c\)/.test(tl), "hotel preset → the picked result is added as a hotel (existing hotel flow)");
   assert.ok(/if \(wasOpen\) setAddPreset\("place"\);/.test(tl), "preset resets when the add page closes");
   ["flight", "hotel", "place"].forEach((k) => assert.ok(new RegExp('<button type="button" class="am-row" id="am-' + k + '" data-add-kind="' + k + '">').test(html), k));
-  assert.ok(/style="color:#6B7A8F;/.test(html) && /style="color:#8E5CF7;/.test(html) && /style="color:#0F9D8A;/.test(html), "ticket / bed / pin colours");
+  assert.ok(/v71-am-ico/.test(html), "v7.1 unified light-teal option icons");
   assert.ok(/<div class="am-divider" role="separator"><\/div>\s*<button type="button" class="am-whole" id="am-whole" data-add-kind="whole">/.test(html));
   assert.ok(/data-close="add-menu" aria-label="关闭"/.test(html) && /closeSheet\("add-menu"\);\s*closeSheet\("friend-paste-sheet"\);\s*closeMapPick\(\);/.test(tl), "close button, backdrop and Esc");
   assert.ok(/\.am-row \{[^}]*height: 64px;/.test(css) && /\.am-ico \{[^}]*width: 40px; height: 40px; border-radius: 50%;/.test(css));
@@ -384,7 +384,7 @@ check("Hotel dates from the add flow (v5.4): selected day, else trip first day, 
 });
 
 check("AI wizard still reachable from 加机票 and the whole-trip link; backup import (v7.0: 恢复备份) still in Settings", function () {
-  assert.ok(/kind === "flight" \|\| kind === "whole"/.test(tl) && /data-add-kind="flight"/.test(html) && /data-add-kind="whole"/.test(html));
+  assert.ok(/transport-ai-btn/.test(tl) && /data-add-kind="flight"/.test(html) && /data-add-kind="whole"/.test(html));
   const st = html.slice(html.indexOf('id="settings-sheet"'), html.indexOf('id="settings-sheet"') + 3000);
   assert.ok(/id="backup-import" data-sub="用『完整备份』存的文件，找回全部行程">恢复备份<\/button>/.test(st), "恢复备份 in Settings");
   assert.ok(/getElementById\("backup-import"\)/.test(fs.readFileSync(path.join(__dirname, "backup.js"), "utf8")), "导入 is wired (backup.js)");

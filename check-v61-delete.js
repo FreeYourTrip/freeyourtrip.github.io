@@ -35,7 +35,7 @@ check("item and trip share checkbox helper; default unchecked; gated", function 
   assert.ok(tl.indexOf('footprintsCheckbox("trip", hasVisits)') !== -1);
   assert.ok(tl.indexOf("Places.itemHasVisit") !== -1);
   assert.ok(tl.indexOf("Places.tripVisitCount") !== -1);
-  assert.ok(/var PAGE_SHIPPED = false/.test(fav), "足迹 page is not shipped yet");
+  assert.ok(/var PAGE_SHIPPED = true/.test(fav), "足迹 page is shipped in v7.1");
   assert.ok(/pageShipped:\s*PAGE_SHIPPED/.test(fav));
 });
 

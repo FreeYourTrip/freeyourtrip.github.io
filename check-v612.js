@@ -52,9 +52,9 @@ check("v6.1.2 changelog remains signed off (historical)", function () {
     "修复：弹出的页面每次打开都从最上面开始，不会停在上次划到的地方",
     "调整：『保存修改』和『取消』一直在底部，不用往下划就能看到"
   ]);
-  assert.strictEqual(sw.match(/var CACHE = "([^"]+)"/)[1], "xingcheng-map-shell-v23");
-  assert.ok(ub.indexOf('var SHELL_CACHE = "xingcheng-map-shell-v23"') !== -1);
-  assert.ok(html.indexOf('name="shell-cache" content="xingcheng-map-shell-v23"') !== -1);
+  assert.strictEqual(sw.match(/var CACHE = "([^"]+)"/)[1], "xingcheng-map-shell-v24");
+  assert.ok(ub.indexOf('var SHELL_CACHE = "xingcheng-map-shell-v24"') !== -1);
+  assert.ok(html.indexOf('name="shell-cache" content="xingcheng-map-shell-v24"') !== -1);
   const d = V.decideOnOpen({ lastSeen: "v6.1.1", hasTrips: true, helpHidden: true, current: "v6.1.2" });
   assert.strictEqual(d.show, "announce");
 });

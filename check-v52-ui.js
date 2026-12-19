@@ -51,7 +51,7 @@ check("help: 3 tiers as cards; only tier 1 on first open; privacy line; 常用 g
   const B = require("./backup.js");
   const shared = B.redactItem({ nameZh: "示例航班", confirmationNo: "ABC123", seat: "12A", note: "确认号 ABC123 座位 12A 靠窗" });
   assert.ok(!shared.confirmationNo && !shared.seat && shared.note === "靠窗", "分享我的行程 hides 订单号 / 座位");
-  assert.ok(tl.indexOf('{ key: "rename", icon: "pencil", title: "多个行程", text: "点顶上的『我的行程』，再点最下面的『+ 新建行程』" }') !== -1);
+  assert.ok(tl.indexOf('{ key: "rename", icon: "pencil", title: "多个行程", text: "点顶上的行程名，再点最下面的『+ 新建行程』" }') !== -1);
   assert.ok(/<details class="help-faq">/.test(tl), "FAQ uses collapsed <details>");
   assert.ok(/openHelp\("first"\)/.test(tl) && /\.help-sheet\.help-first \.help-tier-2,\s*\.help-sheet\.help-first \.help-tier-3 \{ display: none; \}/.test(css));
   assert.ok(/scroll-snap-type: x mandatory/.test(css), "swipeable cards");

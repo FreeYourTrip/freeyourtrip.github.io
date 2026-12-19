@@ -10,7 +10,7 @@ const root = __dirname;
 const Ai = require("./ai-prompt.js");
 const Fav = require("./favorites.js");
 
-const TERMS = ["收藏", "足迹", "选行程分享", "放到哪天"];
+const TERMS = ["选行程分享", "放到哪天"];
 let failed = 0;
 function check(name, fn) {
   try { fn(); console.log("  ok  " + name); }
@@ -18,7 +18,7 @@ function check(name, fn) {
 }
 
 check("flags are off in v6.1", function () {
-  assert.strictEqual(Fav.pageShipped, false, "收藏/足迹 page is not shipped");
+  assert.strictEqual(Fav.pageShipped, true, "收藏/足迹 page is shipped in v7.1");
 });
 
 check("shipped AI prompt and top-level HTML do not advertise unshipped terms", function () {

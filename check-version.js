@@ -29,8 +29,8 @@ function tapOk(store) {
 }
 
 check("version is v7.0, defined once", function () {
-  assert.strictEqual(V.APP_VERSION, "v7.0");
-  assert.strictEqual(V.versionLabel(), "当前版本 v7.0 · 2026-12-17");
+  assert.strictEqual(V.APP_VERSION, "v7.1");
+  assert.strictEqual(V.versionLabel(), "当前版本 v7.1 · 2026-12-18");
   const files = ["timeline.js", "index.html", "update-banner.js", "item-edit.js", "app.js"];
   files.forEach((f) => {
     const s = fs.readFileSync(__dirname + "/" + f, "utf8");
@@ -52,7 +52,7 @@ check("compareVersion", function () {
 check("v7.0 first-time user → no tutorial, version recorded silently, never the card", function () {
   const store = {};
   assert.strictEqual(openApp(store, { hasTrips: false }), "none");
-  assert.strictEqual(store[V.LAST_SEEN_KEY], "v7.0");
+  assert.strictEqual(store[V.LAST_SEEN_KEY], "v7.1");
   assert.strictEqual(openApp(store, { hasTrips: true }), "none", "next open: still nothing (help only from 设置)");
   assert.strictEqual(openApp(store, { hasTrips: true, helpHidden: true }), "none");
 });
@@ -82,7 +82,7 @@ check("someone who already saw v5 … v6.1.3 gets the v7.0 card once", function 
   const store = { [V.LAST_SEEN_KEY]: "v5" };
   assert.strictEqual(openApp(store, { hasTrips: true, helpHidden: true }), "announce");
   tapOk(store);
-  assert.strictEqual(store[V.LAST_SEEN_KEY], "v7.0");
+  assert.strictEqual(store[V.LAST_SEEN_KEY], "v7.1");
   assert.strictEqual(openApp(store, { hasTrips: true, helpHidden: true }), "none");
   assert.strictEqual(openApp({ [V.LAST_SEEN_KEY]: "v5" }, { hasTrips: false, helpHidden: false }), "announce", "even without trips, a v5 viewer is a returning user");
   assert.strictEqual(openApp({ [V.LAST_SEEN_KEY]: "v5.1" }, { hasTrips: true, helpHidden: true }), "announce", "v5.1 viewer gets the v6 card");
@@ -97,10 +97,10 @@ check("someone who already saw v5 … v6.1.3 gets the v7.0 card once", function 
 });
 
 check("v7.0 announcement is live; v6.1.3 changelog kept (待补 → 待确认日期 in copy)", function () {
-  assert.strictEqual(V.ANNOUNCEMENT.title, "v7.0 更新");
-  assert.strictEqual(V.CHANGELOG[0].version, "v7.0");
+  assert.strictEqual(V.ANNOUNCEMENT.title, "v7.1 更新");
+  assert.strictEqual(V.CHANGELOG[0].version, "v7.1");
   assert.ok(V.ANNOUNCEMENT.bullets.length >= 1 && V.ANNOUNCEMENT.bullets.length <= 5);
-  assert.deepStrictEqual(V.CHANGELOG[1].lines, [
+  assert.deepStrictEqual(V.CHANGELOG.find((c) => c.version === "v6.1.3").lines, [
     "新增：分享行程改成发链接，朋友点开就能存到自己的行程",
     "新增：链接打不开时，可以点『改发文字』，发一段文字过去",
     "修复：同一趟行程存两次，不会多出一份",
@@ -217,11 +217,11 @@ check("v6.0 changelog lines remain the signed-off copy (incl. bus lock + date st
 });
 
 check("changelog v1–v7.0, newest first = APP_VERSION, no hashes or private data", function () {
-  assert.deepStrictEqual(V.CHANGELOG.map((v) => v.version), ["v7.0", "v6.1.3", "v6.1.2", "v6.1.1", "v6.1", "v6.0", "v5.4", "v5.3", "v5.2", "v5.1", "v5", "v4", "v3", "v2", "v1"]);
+  assert.deepStrictEqual(V.CHANGELOG.map((v) => v.version), ["v7.1", "v7.0", "v6.1.3", "v6.1.2", "v6.1.1", "v6.1", "v6.0", "v5.4", "v5.3", "v5.2", "v5.1", "v5", "v4", "v3", "v2", "v1"]);
   assert.strictEqual(V.CHANGELOG[0].version, V.APP_VERSION);
   assert.strictEqual(V.CHANGELOG.find((e) => e.version === "v5.4").lines.length, 5, "v5.4 copywriter copy is 5 lines");
   V.CHANGELOG.forEach((v) => {
-    const max = (v.version === "v6.0" || v.version === "v6.1" || v.version === "v6.1.1" || v.version === "v6.1.2" || v.version === "v6.1.3" || v.version === "v7.0") ? 12 : 5;
+    const max = (v.version === "v6.0" || v.version === "v6.1" || v.version === "v6.1.1" || v.version === "v6.1.2" || v.version === "v6.1.3" || v.version === "v7.1" || v.version === "v7.0") ? 12 : 5;
     assert.ok(v.lines.length >= 1 && v.lines.length <= max, v.version + " has " + v.lines.length + " lines");
     v.lines.forEach((l) => {
       assert.ok(!/\b[0-9a-f]{7,40}\b/.test(l), "no commit hash: " + l);
@@ -239,7 +239,7 @@ check("settings shows version label and 更新记录 row; sw caches version.js",
   assert.ok(settings.indexOf("更新记录") !== -1);
   assert.ok(tl.indexOf("AppVersion.versionLabel()") !== -1);
   assert.ok(html.indexOf('src="./version.js"') !== -1 && html.indexOf('src="./version.js"') < html.indexOf('src="./timeline.js"'));
-  assert.ok(sw.indexOf('"./version.js"') !== -1 && sw.indexOf('"xingcheng-map-shell-v23"') !== -1);
+  assert.ok(sw.indexOf('"./version.js"') !== -1 && sw.indexOf('"xingcheng-map-shell-v24"') !== -1);
   assert.ok(V.LAST_SEEN_KEY.indexOf("wishlist-map") === 0, "清空本机数据 resets it");
 });
 

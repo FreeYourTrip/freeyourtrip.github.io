@@ -287,7 +287,7 @@
   }
 
   /* 足迹页还没入口时保持 false，删行程/条目的「同时删掉足迹」勾选框不会出现。 */
-  var PAGE_SHIPPED = false;
+  var PAGE_SHIPPED = true;
 
   var api = {
     LAYER_KEY: LAYER_KEY,

@@ -2,7 +2,7 @@
 <html lang="zh-Hans">
 <head>
   <meta charset="UTF-8">
-  <meta name="shell-cache" content="xingcheng-map-shell-v23">
+  <meta name="shell-cache" content="xingcheng-map-shell-v24">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://webapi.amap.com https://restapi.amap.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.is.autonavi.com; connect-src 'self' https://nominatim.openstreetmap.org https://api.postcodes.io https://webapi.amap.com https://restapi.amap.com; media-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'">
   <meta name="theme-color" content="#FFFFFF">
@@ -67,7 +67,6 @@
               </div>
             </div>
           </div>
-          <button type="button" class="trip-add-btn" id="trip-add-btn" aria-label="我的行程">我的行程</button>
           <div class="trip-tip" id="trip-tip" hidden role="status">点这里切换或新建行程</div>
           </div>
         </div>
@@ -114,14 +113,63 @@
         <button type="button" class="map-miss" id="map-miss" hidden></button>
         <button type="button" class="locate-btn" id="locate-btn" aria-label="定位到我" title="定位到我"><svg class="locate-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       </section>
+      <section id="fav-view" class="panel v71-page" hidden aria-label="收藏">
+        <div class="v71-page-head">
+          <h2 class="v71-page-title">收藏</h2>
+        </div>
+        <div class="v71-search-wrap">
+          <svg class="v71-search-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="search" id="fav-search" class="v71-search-input" placeholder="搜店名、城市" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="v71-filters" id="fav-filters" role="tablist" aria-label="收藏排序方式">
+          <button type="button" class="v71-pill is-on" data-fav-mode="region" role="tab" aria-selected="true">按地区</button>
+          <button type="button" class="v71-pill" data-fav-mode="time" role="tab" aria-selected="false">按时间</button>
+          <button type="button" class="v71-pill" data-fav-mode="category" role="tab" aria-selected="false">按分类</button>
+        </div>
+        <div class="v71-list" id="fav-list"></div>
+        <div class="v71-fav-actions">
+          <button type="button" class="v71-btn-ghost" id="fav-paste-open">粘贴文字存收藏</button>
+          <button type="button" class="v71-btn-main" id="fav-add-open">＋ 收藏</button>
+        </div>
+      </section>
+      <section id="foot-view" class="panel v71-page" hidden aria-label="足迹">
+        <div class="v71-page-head">
+          <h2 class="v71-page-title">足迹</h2>
+        </div>
+        <div class="v71-search-wrap">
+          <svg class="v71-search-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="search" id="foot-search" class="v71-search-input" placeholder="搜店名、城市" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="v71-filters" id="foot-filters" role="tablist" aria-label="足迹排序方式">
+          <button type="button" class="v71-pill" data-foot-mode="region" role="tab" aria-selected="false">按地区</button>
+          <button type="button" class="v71-pill is-on" data-foot-mode="time" role="tab" aria-selected="true">按时间</button>
+          <button type="button" class="v71-pill" data-foot-mode="category" role="tab" aria-selected="false">按分类</button>
+        </div>
+        <div class="v71-list" id="foot-list"></div>
+      </section>
     </main>
 
-    <div class="add-dock">
+    <div class="add-dock" id="trip-dock">
       <button type="button" class="view-toggle" id="view-fab" aria-label="查看地图">
         <span class="view-toggle-label">地图</span>
       </button>
       <button type="button" class="add-bar" id="add-fab" aria-haspopup="dialog" aria-controls="add-sheet">＋ 添加</button>
     </div>
+
+    <nav class="tabbar" id="bottom-tabbar" aria-label="主导航">
+      <button type="button" class="tab-item is-on" id="tab-trip" data-tab="trip" aria-current="page">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+        <span>行程</span>
+      </button>
+      <button type="button" class="tab-item" id="tab-fav" data-tab="fav">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>收藏</span>
+      </button>
+      <button type="button" class="tab-item" id="tab-foot" data-tab="foot">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+        <span>足迹</span>
+      </button>
+    </nav>
   </div>
 
   <!-- v5.3 点「＋ 添加」先选类型（文案见 timeline.js ADD_MENU_COPY） -->
@@ -134,11 +182,11 @@
         <button type="button" class="icon-btn sheet-close" data-close="add-menu" aria-label="关闭"></button>
       </div>
       <div class="am-rows">
-        <button type="button" class="am-row" id="am-flight" data-add-kind="flight"><span class="am-ico" style="color:#6B7A8F;background:#6B7A8F1A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg></span><span class="am-txt"><span class="am-main" id="am-flight-main"></span><span class="am-sub" id="am-flight-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
-        <button type="button" class="am-row" id="am-hotel" data-add-kind="hotel"><span class="am-ico" style="color:#8E5CF7;background:#8E5CF71A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7"/><path d="M3 14h18v4"/><path d="M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/></svg></span><span class="am-txt"><span class="am-main" id="am-hotel-main"></span><span class="am-sub" id="am-hotel-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
-        <button type="button" class="am-row" id="am-place" data-add-kind="place"><span class="am-ico" style="color:#0F9D8A;background:#0F9D8A1A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span class="am-txt"><span class="am-main" id="am-place-main"></span><span class="am-sub" id="am-place-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
-        <button type="button" class="am-row" id="am-friend-paste" data-add-kind="friend-paste"><span class="am-ico" style="color:#6B7A8F;background:#6B7A8F1A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 13h6M9 17h4"/></svg></span><span class="am-txt"><span class="am-main" id="am-friend-paste-main"></span><span class="am-sub" id="am-friend-paste-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
-        <button type="button" class="am-row" id="am-gmaps" data-add-kind="gmaps"><span class="am-ico" style="color:#6B7A8F;background:#6B7A8F1A"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></span><span class="am-txt"><span class="am-main" id="am-gmaps-main">导入 Google 地图收藏</span><span class="am-sub" id="am-gmaps-sub">把谷歌地图里存的店搬过来</span></span><span class="am-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="am-row" id="am-flight" data-add-kind="flight"><span class="am-ico v71-am-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="am-txt"><span class="am-main" id="am-flight-main"></span><span class="am-sub" id="am-flight-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="am-row" id="am-hotel" data-add-kind="hotel"><span class="am-ico v71-am-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7"/><path d="M3 14h18v4"/><path d="M21 14v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/></svg></span><span class="am-txt"><span class="am-main" id="am-hotel-main"></span><span class="am-sub" id="am-hotel-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="am-row" id="am-place" data-add-kind="place"><span class="am-ico" ><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span class="am-txt"><span class="am-main" id="am-place-main"></span><span class="am-sub" id="am-place-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="am-row" id="am-friend-paste" data-add-kind="friend-paste"><span class="am-ico" ><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 13h6M9 17h4"/></svg></span><span class="am-txt"><span class="am-main" id="am-friend-paste-main"></span><span class="am-sub" id="am-friend-paste-sub"></span></span><span class="am-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="am-row" id="am-gmaps" data-add-kind="gmaps"><span class="am-ico" ><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></span><span class="am-txt"><span class="am-main" id="am-gmaps-main">导入 Google 地图收藏</span><span class="am-sub" id="am-gmaps-sub">把谷歌地图里存的店搬过来</span></span><span class="am-chev" aria-hidden="true">›</span></button>
       </div>
       <div class="am-divider" role="separator"></div>
       <button type="button" class="am-whole" id="am-whole" data-add-kind="whole"></button>
@@ -239,7 +287,10 @@
             <option value="地点/景点">地点/景点</option>
             <option value="地点/街道">地点/街道</option>
             <option value="酒店">酒店</option>
-            <option value="机票">机票</option>
+            <option value="机票">飞机</option>
+            <option value="火车高铁">火车高铁</option>
+            <option value="轮船">轮船</option>
+            <option value="大巴班车">大巴班车</option>
           </select>
           <label for="manual-name">名称</label>
           <input type="text" id="manual-name" placeholder="比如「大英博物馆」" autocomplete="off">
@@ -584,6 +635,152 @@
     </div>
   </div>
 
+
+  <!-- v7.1 加交通（飞机、火车高铁、轮船、大巴班车） -->
+  <div class="sheet" id="transport-sheet" hidden>
+    <div class="sheet-backdrop" data-close="transport-sheet"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="transport-sheet-title">
+      <div class="sheet-scroll">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <button type="button" class="sheet-back" id="transport-back" aria-label="返回「添加什么？」">‹</button>
+          <h2 id="transport-sheet-title">加交通</h2>
+          <button type="button" class="icon-btn sheet-close" data-close="transport-sheet" aria-label="关闭"></button>
+        </div>
+        <button type="button" class="ai-big-btn" id="transport-ai-btn">
+          <span class="ai-big-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/></svg></span>
+          <span class="ai-big-text"><span class="ai-big-label">用 AI 帮我整理</span><span class="ai-big-sub">截图交给 AI，自动整理班次和时间</span></span>
+        </button>
+        <div class="v71-form">
+          <span class="v71-label">交通方式</span>
+          <div class="v71-seg" id="transport-kind-seg" role="radiogroup" aria-label="交通方式">
+            <button type="button" class="v71-seg-btn is-on" data-tkind="flight" role="radio" aria-checked="true">飞机</button>
+            <button type="button" class="v71-seg-btn" data-tkind="train" role="radio" aria-checked="false">火车高铁</button>
+            <button type="button" class="v71-seg-btn" data-tkind="boat" role="radio" aria-checked="false">轮船</button>
+            <button type="button" class="v71-seg-btn" data-tkind="bus" role="radio" aria-checked="false">大巴班车</button>
+          </div>
+          <label for="transport-number">航班号 / 车次 / 班次（可不填）</label>
+          <input type="text" id="transport-number" placeholder="比如 CA1234 或 G89" autocomplete="off">
+          <div class="edit-pair">
+            <div>
+              <label for="transport-from">出发地</label>
+              <input type="text" id="transport-from" placeholder="比如 北京" autocomplete="off">
+            </div>
+            <div>
+              <label for="transport-to">目的地</label>
+              <input type="text" id="transport-to" placeholder="比如 成都" autocomplete="off">
+            </div>
+          </div>
+          <div class="edit-pair">
+            <div>
+              <label for="transport-date">出发日期</label>
+              <input type="date" id="transport-date">
+            </div>
+            <div>
+              <label for="transport-time">出发时间</label>
+              <input type="time" id="transport-time">
+            </div>
+          </div>
+          <div class="edit-pair">
+            <div>
+              <label for="transport-arr-date">到达日期（可不填）</label>
+              <input type="date" id="transport-arr-date">
+            </div>
+            <div>
+              <label for="transport-arr-time">到达时间（可不填）</label>
+              <input type="time" id="transport-arr-time">
+            </div>
+          </div>
+          <label for="transport-note">备注（可不填）</label>
+          <input type="text" id="transport-note" placeholder="座位、候车口等" autocomplete="off">
+          <div class="add-status" id="transport-status" role="status"></div>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="primary-btn" id="transport-save">加进这趟</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v7.1 新增/编辑收藏 -->
+  <div class="sheet" id="fav-add-sheet" hidden>
+    <div class="sheet-backdrop" data-close="fav-add-sheet"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="fav-add-title">
+      <div class="sheet-scroll">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-head">
+          <h2 id="fav-add-title">收藏一个地方</h2>
+          <button type="button" class="icon-btn sheet-close" data-close="fav-add-sheet" aria-label="关闭"></button>
+        </div>
+        <div class="v71-form">
+          <label for="fav-name">名字</label>
+          <input type="text" id="fav-name" placeholder="店名或景点名" autocomplete="off">
+          <p class="v71-helper">只填名字就能存，其他以后再补</p>
+          <div class="edit-pair">
+            <div>
+              <label for="fav-city">城市（可不填）</label>
+              <input type="text" id="fav-city" placeholder="比如 成都、东京" autocomplete="off">
+            </div>
+            <div>
+              <label for="fav-category">分类</label>
+              <select id="fav-category">
+                <option value="餐厅">餐厅</option>
+                <option value="外卖">外卖</option>
+                <option value="咖啡甜点酒吧">咖啡甜点酒吧</option>
+                <option value="景点">景点</option>
+                <option value="街道">街道</option>
+                <option value="购物">购物</option>
+                <option value="其他" selected>其他</option>
+              </select>
+            </div>
+          </div>
+          <label for="fav-address">地址（可不填）</label>
+          <input type="text" id="fav-address" placeholder="以后再补也行" autocomplete="off">
+          <label for="fav-note">备注（可不填）</label>
+          <input type="text" id="fav-note" placeholder="想吃的菜、推荐人等" autocomplete="off">
+          <div class="add-status" id="fav-add-status" role="status"></div>
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="sheet-cancel" id="fav-delete-btn" hidden>删除</button>
+        <button type="button" class="primary-btn" id="fav-save-btn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v7.1 粘贴文字存收藏 -->
+  <div class="sheet" id="fav-paste-sheet" hidden>
+    <div class="sheet-backdrop" data-close="fav-paste-sheet"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="fav-paste-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="fav-paste-title">粘贴文字存收藏</h2>
+        <button type="button" class="icon-btn sheet-close" data-close="fav-paste-sheet" aria-label="关闭"></button>
+      </div>
+      <label class="sr-only" for="fav-paste-text">粘贴一段文字</label>
+      <textarea id="fav-paste-text" rows="7" spellcheck="false" placeholder="一行一个店名，或者直接把朋友发来的那段话粘进来"></textarea>
+      <button type="button" class="primary-btn" id="fav-paste-go">存进收藏</button>
+      <div class="add-status" id="fav-paste-status" role="status"></div>
+    </div>
+  </div>
+
+  <!-- v7.1 加完交通/酒店后的收藏勾选列表 -->
+  <div class="sheet" id="fav-picker-sheet" hidden>
+    <div class="sheet-backdrop" data-close="fav-picker-sheet"></div>
+    <div class="sheet-panel v71-picker-panel" role="dialog" aria-modal="true" aria-labelledby="fav-picker-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="fav-picker-title">附近你收藏的地方</h2>
+        <button type="button" class="icon-btn sheet-close" data-close="fav-picker-sheet" aria-label="关闭"></button>
+      </div>
+      <div class="v71-picker-list" id="fav-picker-list"></div>
+      <div class="v71-picker-actions">
+        <button type="button" class="v71-picker-never" id="fav-picker-never">这趟别再问</button>
+        <button type="button" class="v71-picker-go" id="fav-picker-go" disabled>加进这趟</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden>
     <span id="toast-msg"></span>
     <button type="button" id="toast-undo">撤销</button>
@@ -623,6 +820,8 @@
   <script src="./version.js"></script>
   <script src="./icons.js"></script>
   <script src="./app.js"></script>
+  <script src="./v71-logic.js"></script>
+  <script src="./favorites.js"></script>
   <script src="./timeline.js"></script>
   <script src="./update-banner.js"></script>
 </body>

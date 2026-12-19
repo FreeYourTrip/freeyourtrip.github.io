@@ -155,7 +155,11 @@
   function formatFlightLocal(item) {
     var offset = formatDayOffset(civilDayOffset(item.departDate, item.arriveDate));
     var no = item.flightNo ? item.flightNo + " " : "";
-    return no + item.departTime + " " + item.fromAirport + " → " + item.arriveTime + offset + " " + item.toAirport;
+    var fromA = item.fromAirport || item.fromNameZh || "";
+    var toA = item.toAirport || (item.nameZh !== item.flightNo ? item.nameZh : "") || "";
+    var left = [item.departTime, fromA].filter(Boolean).join(" ");
+    var right = [item.arriveTime ? item.arriveTime + offset : "", toA].filter(Boolean).join(" ");
+    return (no + left + " → " + right).replace(/\s+/g, " ").replace(/^\s*→\s*|\s*→\s*$/g, "");
   }
 
   function emptyTrip() {
@@ -1080,6 +1084,33 @@
       escapeHtml(n ? NOTE_COPY.entryWith(n) : NOTE_COPY.entry) + "</button></div>";
   }
 
+
+  function isItemStarred(item) {
+    if (!item || isTransit(item)) return false;
+    if (item.placeId) {
+      for (var i = 0; i < places.length; i++) {
+        if (places[i] && places[i].id === item.placeId) return !!places[i].wish;
+      }
+    }
+    var V = window.V71Logic;
+    if (!V) return false;
+    var n = V.normName(item.nameZh || item.nameEn);
+    if (!n) return false;
+    for (var j = 0; j < places.length; j++) {
+      var p = places[j];
+      if (p && p.wish && V.normName(p.name) === n) return true;
+    }
+    return false;
+  }
+
+  function cardStarBtnHtml(item, isCheckoutCard) {
+    if (!item || isTransit(item) || isCheckoutCard) return "";
+    var on = isItemStarred(item);
+    return '<button type="button" class="card-star-btn' + (on ? " is-starred" : "") + '" data-star="' +
+      escapeHtml(item.id) + '" aria-label="' + (on ? "取消收藏" : "收藏") + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>';
+  }
+
   function cardHtml(item, conn) {
     var meta = typeStyle(item);
     var isCheckoutCard = !!(window.Legs && Legs.isCheckoutView && Legs.isCheckoutView(item));
@@ -1180,6 +1211,7 @@
       (visitedSrc ? VISITED_CHECK_SVG : "") +
       escapeHtml(cardHeading(item)) +
       "</h3>" +
+      cardStarBtnHtml(item, isCheckoutCard) +
       '<button type="button" class="expand-btn" data-expand="' +
       escapeHtml(item.id) +
       '" aria-expanded="' +
@@ -1805,43 +1837,99 @@
     openSheet("gmaps-sheet");
   }
 
-  /** 把解析好的谷歌收藏列表放进行程：这一趟是空的就放这一趟，不然按列表名新建一趟。返回导入了几个 */
+  /** v7.1：谷歌地图导入的收藏直接进收藏页（带去重） */
   function importGmapsList(parsed) {
-    if (!parsed || !parsed.places || !parsed.places.length) return 0;
-    var stamp = Date.now().toString(36);
-    var items = parsed.places.map(function (p, i) {
-      var it = Object.assign({}, p);
-      it.id = "g" + stamp + "-" + i;
-      return it;
+    if (!parsed || !parsed.places || !parsed.places.length) return { added: 0, skipped: 0 };
+    var V = window.V71Logic;
+    var nowIso = todayIso();
+    var existingFavs = places.filter(function (p) { return p && p.wish; });
+    var incoming = parsed.places.map(function (p) {
+      var loc = V ? V.extractLocation(p) : { city: p.city || "", country: p.country || "" };
+      return {
+        id: window.Places ? Places.newId() : ("pl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6)),
+        name: p.nameZh || p.name || "",
+        nameEn: p.nameEn || "",
+        type: "place",
+        category: V ? V.categoryFromItem(p) : "其他",
+        city: loc.city,
+        country: loc.country,
+        address: p.address || "",
+        note: p.note || "",
+        lat: p.lat,
+        lng: p.lng,
+        wish: { savedAt: nowIso },
+        visits: [],
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
     });
-    var cur = currentTrip();
-    var name = window.GmapsImport ? GmapsImport.tripNameFor(parsed.listName) : (parsed.listName || "Google 地图收藏");
-    if (cur && !(cur.items || []).length) {
-      cur.items = uniqueItemIds([], items);
-      if (window.TripName && TripName.isDefaultName && TripName.isDefaultName(cur.nameZh)) cur.nameZh = name;
-    } else {
-      var t = { id: TripStore.newTripId(trips), nameZh: name, nameEn: "", items: items, legs: [], imported: true };
-      trips.push(t);
-      activeTripId = t.id;
+    var d = V ? V.dedupFavorites(existingFavs, incoming) : { added: incoming, skipped: 0 };
+    d.added.forEach(function (pl) { places.push(pl); });
+    if (d.added.length) {
+      saveAllTrips();
+      renderFavorites();
     }
-    expanded = {};
-    selectedDay = "all";
-    dayPickedByUser = false;
-    saveAllTrips();
-    renderAll();
-    return items.length;
+    return { added: d.added.length, skipped: d.skipped };
+  }
+
+  var pendingFavImportToast = "";
+
+  function favoritesImportToast(added, skipped) {
+    if (added === 0 && skipped > 0) return "这些已经在收藏里了，没有重复加";
+    if (skipped > 0) return "已导入 " + added + " 个收藏，另外 " + skipped + " 个已经有了，没有重复加";
+    return "已导入 " + added + " 个收藏";
+  }
+
+  /** 把导入的条目存进收藏（带去重），返回 { added, skipped } */
+  function addImportedToFavorites(list) {
+    var V = window.V71Logic;
+    var nowIso = todayIso();
+    var incoming = (list || []).map(function (it) {
+      var loc = V ? V.extractLocation(it) : { city: it.city || "", country: it.country || "" };
+      var rec = {
+        id: window.Places ? Places.newId() : ("pl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6)),
+        name: it.nameZh || it.name || it.nameEn || "",
+        nameEn: it.nameEn || "",
+        type: it.type === "hotel" ? "hotel" : "place",
+        subtype: it.subtype || "",
+        category: V ? V.categoryFromItem(it) : "其他",
+        city: loc.city,
+        country: loc.country,
+        address: it.address || "",
+        note: it.note || "",
+        wish: { savedAt: nowIso },
+        visits: [],
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      if (typeof it.lat === "number" && typeof it.lng === "number") { rec.lat = it.lat; rec.lng = it.lng; }
+      if (it.sourceUrl) rec.sourceUrl = it.sourceUrl;
+      return rec;
+    }).filter(function (r) { return !!r.name; });
+    var existingFavs = places.filter(function (p) { return p && p.wish; });
+    var d = V ? V.dedupFavorites(existingFavs, incoming) : { added: incoming, skipped: 0 };
+    d.added.forEach(function (pl) { places.push(pl); });
+    if (d.added.length) saveAllTrips();
+    return { added: d.added.length, skipped: d.skipped };
   }
 
   function importGmapsText(text, fileName) {
     var parsed = window.GmapsImport ? GmapsImport.parseFile(text, fileName) : null;
-    var n = importGmapsList(parsed);
-    if (!n) {
+    if (!parsed || !parsed.places || !parsed.places.length) {
       showToast(GMAPS_COPY.bad, null, 4000);
       return 0;
     }
+    var r = importGmapsList(parsed);
     closeSheet("gmaps-sheet");
-    showToast(GMAPS_COPY.ok(n), null, 4000);
-    return n;
+    setTab("fav");
+    if (r.added === 0 && r.skipped > 0) {
+      showToast("这些已经在收藏里了，没有重复加", null, 4000);
+    } else if (r.skipped > 0) {
+      showToast("已导入 " + r.added + " 个收藏，另外 " + r.skipped + " 个已经有了，没有重复加", null, 4000);
+    } else {
+      showToast("已导入 " + r.added + " 个收藏", null, 4000);
+    }
+    return r.added;
   }
 
   function bindGmapsSheet() {
@@ -2604,7 +2692,7 @@
         { key: "map", icon: "map", title: "地图", text: "点『添加』左边的『地图』，所有地点一眼看全，再点『列表』回来。右下角的按钮能定位到你自己" },
         { key: "share", icon: "share", title: "分享我的行程", text: "点一下生成链接，发给同行的人，订单号和座位会自动隐藏" },
         { key: "install", icon: "device", title: "放到桌面", text: "像 App 一样，点图标就打开" },
-        { key: "rename", icon: "pencil", title: "多个行程", text: "点顶上的『我的行程』，再点最下面的『+ 新建行程』" },
+        { key: "rename", icon: "pencil", title: "多个行程", text: "点顶上的行程名，再点最下面的『+ 新建行程』" },
         /* v5.3 定稿 */
         { key: "fixplace", icon: "pin", title: "补位置", text: "卡片上写着「位置待确认」的，点它就能补，不补也不影响用" }
       ]
@@ -2840,8 +2928,8 @@
   /* v5.3（IT老板 批准，文案定稿）：点「＋ 添加」先弹「添加什么？」，文案都在这里 */
   var ADD_MENU_COPY = {
     title: "添加什么？",
-    flight: "加机票",
-    flightSub: "截图交给 AI，自动整理",
+    flight: "加交通",
+    flightSub: "飞机、火车、轮船、大巴都能加",
     hotel: "加酒店",
     hotelSub: "搜酒店名，点一下加进行程",
     place: "加地点",
@@ -3115,6 +3203,10 @@
       if (result && result.ok) {
         closeSheet("add-sheet");
         closeSheet("friend-paste-sheet");
+        closeSheet("transport-sheet");
+        closeSheet("fav-add-sheet");
+        closeSheet("fav-paste-sheet");
+        closeSheet("fav-picker-sheet");
         closeSheet("add-menu");
         return true;
       }
@@ -4441,6 +4533,9 @@
       saveAllTrips();
       renderAll();
     });
+    if (real && (real.type === "hotel" || isTransit(real))) {
+      setTimeout(function () { maybeOpenFavPicker(real); }, 60);
+    }
     return real;
   }
 
@@ -4990,7 +5085,11 @@
       openGmapsSheet();
       return;
     }
-    if (kind === "flight" || kind === "whole" || kind === "gmaps-ai") {
+    if (kind === "flight") {
+      openTransportSheet();
+      return;
+    }
+    if (kind === "whole" || kind === "gmaps-ai") {
       setAddPreset("place");
       openSheet("add-sheet");
       openAiWizard(true);
@@ -6096,22 +6195,72 @@
       if (res && res.autoLocated && res.item) res.item.autoLocated = true;
       if (res && res.status === "ok" && res.autoLocated && res.item) res.item.autoLocated = true;
     });
-    var added = [];
-    if (items.length) added = appendItems(items, { keepDay: true }) || items;
-    seedCandidates(items, resolutions || []);
-    if (items.length) queueNameSuggest(items.length);
+    var V = window.V71Logic;
+    var cur = currentTrip();
+    /* 评审修复：谷歌收藏「截图交给 AI」和「收藏/分类」行直接进收藏页，不进行程 */
+    var addSheetEl = $("add-sheet");
+    var fromGmapsAi = !!(addSheetEl && addSheetEl.classList.contains("is-gmaps-ai"));
+    var favIncoming = [];
+    var tripIncoming = [];
+    (items || []).forEach(function (it) {
+      if (it && (fromGmapsAi || it.favorite) && !isTransit(it)) favIncoming.push(it);
+      else tripIncoming.push(it);
+    });
+    if (favIncoming.length) {
+      var favRes = addImportedToFavorites(favIncoming);
+      if (!tripIncoming.length) {
+        resetAddPasteUi();
+        closeSheet("add-sheet");
+        closeSheet("add-menu");
+        closeSheet("settings-sheet");
+        closeSheet("gmaps-sheet");
+        setView("list");
+        setTab("fav");
+        showToast(favoritesImportToast(favRes.added, favRes.skipped), null, 4500);
+        return;
+      }
+      items = tripIncoming;
+      pendingFavImportToast = favoritesImportToast(favRes.added, favRes.skipped);
+    }
+    var dedup = V ? V.dedupTripItems((cur && cur.items) || [], items) : { added: items, skipped: 0, allDup: false, message: "" };
     resetAddPasteUi();
     closeSheet("add-sheet");
     closeSheet("add-menu");
     closeSheet("settings-sheet");
     setView("list");
+    if (dedup.allDup) {
+      showToast(dedup.message || "这些已经在行程里了，没有重复加", null, 4500);
+      return;
+    }
+    var toAdd = dedup.added || [];
+    var added = [];
+    if (toAdd.length) added = appendItems(toAdd, { keepDay: true }) || toAdd;
+    seedCandidates(toAdd, resolutions || []);
+    if (toAdd.length) queueNameSuggest(toAdd.length);
     selectDay("all", true);
     renderAll();
-    flashImported((added || items).map(function (it) { return it.id; }));
-    /* 导入过程不弹确认：位置找不到也照样进行程，卡片上留「位置待确认 ›」 */
-    var n = (added || items).length;
-    var y = itemsNeedingFix(added || items).length;
-    showImportToast(n, y);
+    flashImported(added.map(function (it) { return it.id; }));
+    if (pendingFavImportToast) {
+      showToast(pendingFavImportToast, null, 5000);
+      pendingFavImportToast = "";
+    } else if (dedup.skipped > 0) {
+      showToast(dedup.message, null, 5000);
+    } else {
+      var n = added.length;
+      var y = itemsNeedingFix(added).length;
+      showImportToast(n, y);
+    }
+    /* v7.1：导入里包含酒店或交通时，自动触发同城收藏勾选列表 */
+    var trigger = null;
+    for (var ti = 0; ti < added.length; ti++) {
+      if (added[ti] && added[ti].type === "hotel") { trigger = added[ti]; break; }
+    }
+    if (!trigger) {
+      for (var tj = 0; tj < added.length; tj++) {
+        if (added[tj] && isTransit(added[tj])) { trigger = added[tj]; break; }
+      }
+    }
+    if (trigger) maybeOpenFavPicker(trigger);
   }
 
   function startImportConfirm(items, resolutions, done) {
@@ -6848,6 +6997,698 @@
     }
   }
 
+
+  /* =========================================================
+   * v7.1 底部三栏（行程 / 收藏 / 足迹）、加交通、收藏勾选列表
+   * ========================================================= */
+  var activeTab = "trip";
+  var favMode = "region";
+  var favQuery = "";
+  var footMode = "time";
+  var footQuery = "";
+  var editingFavId = null;
+  var transportKind = "flight";
+  var favPickerState = null;
+
+  function setTab(tab) {
+    if (tab !== "trip" && tab !== "fav" && tab !== "foot") tab = "trip";
+    activeTab = tab;
+    document.body.classList.toggle("tab-trip", tab === "trip");
+    document.body.classList.toggle("tab-fav", tab === "fav");
+    document.body.classList.toggle("tab-foot", tab === "foot");
+    Array.prototype.forEach.call(document.querySelectorAll("#bottom-tabbar .tab-item"), function (btn) {
+      var on = btn.getAttribute("data-tab") === tab;
+      btn.classList.toggle("is-on", on);
+      if (on) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+    var listEl = $("list-view");
+    var mapEl = $("map-view");
+    var favEl = $("fav-view");
+    var footEl = $("foot-view");
+    if (tab === "trip") {
+      if (favEl) favEl.hidden = true;
+      if (footEl) footEl.hidden = true;
+      if (listEl) listEl.hidden = currentView === "map";
+      if (mapEl) mapEl.hidden = currentView !== "map";
+      renderList();
+      if (currentView === "map") renderMap();
+    } else if (tab === "fav") {
+      if (listEl) listEl.hidden = true;
+      if (mapEl) mapEl.hidden = true;
+      if (footEl) footEl.hidden = true;
+      if (favEl) favEl.hidden = false;
+      renderFavorites();
+    } else {
+      if (listEl) listEl.hidden = true;
+      if (mapEl) mapEl.hidden = true;
+      if (favEl) favEl.hidden = true;
+      if (footEl) footEl.hidden = false;
+      renderFootprints();
+    }
+  }
+
+  function findPlaceById(pid) {
+    for (var i = 0; i < places.length; i++) {
+      if (places[i] && places[i].id === pid) return places[i];
+    }
+    return null;
+  }
+
+  function toggleItemStar(itemId) {
+    var item = findItem(itemId);
+    if (!item || isTransit(item)) return;
+    var V = window.V71Logic;
+    var pl = item.placeId ? findPlaceById(item.placeId) : null;
+    if (!pl && V) {
+      var nm = V.normName(item.nameZh || item.nameEn);
+      for (var i = 0; i < places.length; i++) {
+        if (places[i] && V.normName(places[i].name) === nm) { pl = places[i]; break; }
+      }
+    }
+    var nowIso = todayIso();
+    if (!pl) {
+      var loc = V ? V.extractLocation(item) : { city: item.city || "", country: item.country || "" };
+      pl = {
+        id: window.Places ? Places.newId() : ("pl-" + Date.now().toString(36)),
+        name: item.nameZh || item.nameEn || "",
+        nameEn: item.nameEn || "",
+        type: item.type === "hotel" ? "hotel" : "place",
+        category: V ? V.categoryFromItem(item) : "其他",
+        city: loc.city,
+        country: loc.country,
+        address: item.address || "",
+        note: item.note || "",
+        lat: item.lat,
+        lng: item.lng,
+        wish: { savedAt: nowIso },
+        visits: [],
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      places.push(pl);
+      item.placeId = pl.id;
+      saveAllTrips();
+      renderAll();
+      showToast(V ? V.COPY.starredToast : "已收藏", null, 2500);
+      return;
+    }
+    if (!item.placeId) item.placeId = pl.id;
+    if (pl.wish) {
+      pl.wish = null;
+      saveAllTrips();
+      renderAll();
+      showToast(V ? V.COPY.unstarredToast : "已取消收藏", null, 2500);
+    } else {
+      pl.wish = { savedAt: nowIso };
+      if (!pl.category && V) pl.category = V.categoryFromItem(item);
+      saveAllTrips();
+      renderAll();
+      showToast(V ? V.COPY.starredToast : "已收藏", null, 2500);
+    }
+  }
+
+  function renderFavorites() {
+    var box = $("fav-list");
+    if (!box) return;
+    var V = window.V71Logic;
+    if (!V) return;
+    var allFavs = places.filter(function (p) { return p && p.wish; });
+    if (!allFavs.length) {
+      box.innerHTML = '<p class="v71-empty">' + escapeHtml(V.COPY.favEmpty) + "</p>";
+      return;
+    }
+    var groups = V.filterAndGroupFavorites(places, { mode: favMode, query: favQuery });
+    if (!groups.length) {
+      box.innerHTML = '<p class="v71-empty">' + escapeHtml(V.COPY.favNoMatch) + "</p>";
+      return;
+    }
+    var starSvg = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#E8A33D" stroke="#C9842A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+    var html = [];
+    groups.forEach(function (g) {
+      html.push('<div class="v71-group-label">' + escapeHtml(g.label) + "</div>");
+      g.items.forEach(function (r) {
+        var sub = r.city || V.COPY.missingCitySub;
+        html.push(
+          '<div class="v71-card" data-fav-id="' + escapeHtml(r.id) + '">' +
+          '<button type="button" class="v71-star-badge" data-fav-unstar="' + escapeHtml(r.id) + '" aria-label="取消收藏">' + starSvg + "</button>" +
+          '<div class="v71-card-meta" data-fav-edit="' + escapeHtml(r.id) + '">' +
+          '<div class="v71-card-name">' + escapeHtml(r.name) + "</div>" +
+          '<div class="v71-card-sub">' + escapeHtml(sub) + "</div>" +
+          "</div>" +
+          '<div class="v71-card-right">' +
+          '<span class="v71-tag">' + escapeHtml(r.category) + "</span>" +
+          '<button type="button" class="v71-add-trip-btn" data-fav-to-trip="' + escapeHtml(r.id) + '">' + escapeHtml(V.COPY.addToTripBtn) + "</button>" +
+          "</div></div>"
+        );
+      });
+    });
+    box.innerHTML = html.join("");
+  }
+
+  function addFavToCurrentTrip(placeId) {
+    var pl = findPlaceById(placeId);
+    if (!pl) return;
+    var V = window.V71Logic;
+    var cur = currentTrip();
+    var newItem = {
+      id: "place-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+      type: "place",
+      subtype: pl.category || "",
+      category: pl.category || "其他",
+      nameZh: pl.name || "",
+      nameEn: pl.nameEn || "",
+      city: pl.city || "",
+      country: pl.country || "",
+      address: pl.address || pl.name || "",
+      note: pl.note || "",
+      placeId: pl.id,
+      example: false
+    };
+    if (typeof pl.lat === "number" && typeof pl.lng === "number") {
+      newItem.lat = pl.lat;
+      newItem.lng = pl.lng;
+    }
+    var dedup = V ? V.dedupTripItems((cur && cur.items) || [], [newItem]) : { added: [newItem], skipped: 0, allDup: false };
+    if (dedup.allDup) {
+      showToast(V ? V.COPY.dupAll : "这些已经在行程里了，没有重复加", null, 3500);
+      return;
+    }
+    var added = appendItems(dedup.added, { keepDay: true }) || dedup.added;
+    var addedId = added[0] && added[0].id;
+    showToast(V ? V.COPY.addedOneToast : "已加进这趟", function () {
+      var t = currentTrip();
+      t.items = (t.items || []).filter(function (x) { return x.id !== addedId; });
+      saveAllTrips();
+      renderAll();
+    }, 5000);
+  }
+
+  function openFavAddSheet(editId) {
+    editingFavId = editId || null;
+    var pl = editingFavId ? findPlaceById(editingFavId) : null;
+    if ($("fav-add-title")) $("fav-add-title").textContent = pl ? "编辑收藏" : "收藏一个地方";
+    if ($("fav-name")) $("fav-name").value = pl ? (pl.name || "") : "";
+    if ($("fav-city")) $("fav-city").value = pl ? (pl.city || "") : "";
+    if ($("fav-category")) $("fav-category").value = (pl && pl.category) || "其他";
+    if ($("fav-address")) $("fav-address").value = pl ? (pl.address || "") : "";
+    if ($("fav-note")) $("fav-note").value = pl ? (pl.note || "") : "";
+    if ($("fav-add-status")) $("fav-add-status").innerHTML = "";
+    if ($("fav-delete-btn")) $("fav-delete-btn").hidden = !pl;
+    openSheet("fav-add-sheet");
+    if ($("fav-name")) {
+      try { $("fav-name").focus(); } catch (err) {}
+    }
+  }
+
+  function saveFavForm() {
+    var V = window.V71Logic;
+    var name = (($("fav-name") && $("fav-name").value) || "").trim();
+    if (!name) {
+      if ($("fav-add-status")) $("fav-add-status").innerHTML = '<p class="err">请先填写名字</p>';
+      return;
+    }
+    var city = (($("fav-city") && $("fav-city").value) || "").trim();
+    var category = (($("fav-category") && $("fav-category").value) || "其他").trim();
+    var address = (($("fav-address") && $("fav-address").value) || "").trim();
+    var note = (($("fav-note") && $("fav-note").value) || "").trim();
+    var loc = V ? V.extractLocation({ city: city, address: address }) : { city: city, country: "" };
+    var nowIso = todayIso();
+
+    if (editingFavId) {
+      var existing = findPlaceById(editingFavId);
+      if (existing) {
+        existing.name = name;
+        existing.city = loc.city;
+        existing.country = loc.country;
+        existing.category = V ? V.normalizeCategory(category) : category;
+        existing.address = address;
+        existing.note = note;
+        existing.updatedAt = nowIso;
+        if (!existing.wish) existing.wish = { savedAt: nowIso };
+      }
+      saveAllTrips();
+      closeSheet("fav-add-sheet");
+      renderFavorites();
+      showToast("已保存", null, 2500);
+      return;
+    }
+
+    var rec = {
+      id: window.Places ? Places.newId() : ("pl-" + Date.now().toString(36)),
+      name: name,
+      nameEn: "",
+      type: "place",
+      category: V ? V.normalizeCategory(category) : category,
+      city: loc.city,
+      country: loc.country,
+      address: address,
+      note: note,
+      wish: { savedAt: nowIso },
+      visits: [],
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+    var existingFavs = places.filter(function (p) { return p && p.wish; });
+    var d = V ? V.dedupFavorites(existingFavs, [rec]) : { added: [rec], skipped: 0, allDup: false };
+    if (d.allDup) {
+      closeSheet("fav-add-sheet");
+      showToast("这家已经在收藏里了，没有重复加", null, 3500);
+      return;
+    }
+    places.push(rec);
+    saveAllTrips();
+    closeSheet("fav-add-sheet");
+    renderFavorites();
+    showToast(V ? V.COPY.starredToast : "已收藏", null, 2500);
+  }
+
+  function deleteFavPlace() {
+    if (!editingFavId) return;
+    var pl = findPlaceById(editingFavId);
+    if (pl) pl.wish = null;
+    saveAllTrips();
+    closeSheet("fav-add-sheet");
+    renderFavorites();
+    showToast(window.V71Logic ? V71Logic.COPY.unstarredToast : "已取消收藏", null, 2500);
+  }
+
+  function openFavPasteSheet() {
+    if ($("fav-paste-text")) $("fav-paste-text").value = "";
+    if ($("fav-paste-status")) $("fav-paste-status").innerHTML = "";
+    openSheet("fav-paste-sheet");
+    if ($("fav-paste-text")) {
+      try { $("fav-paste-text").focus(); } catch (err) {}
+    }
+  }
+
+  function runFavPaste() {
+    var V = window.V71Logic;
+    var raw = (($("fav-paste-text") && $("fav-paste-text").value) || "").trim();
+    if (!raw) {
+      if ($("fav-paste-status")) $("fav-paste-status").innerHTML = '<p class="err">先粘贴一段文字</p>';
+      return;
+    }
+    var parsed = V ? V.parseFavoritesText(raw, window.ImportUtil) : [];
+    if (!parsed.length) {
+      if ($("fav-paste-status")) $("fav-paste-status").innerHTML = '<p class="err">没认出店名，请一行写一个店名</p>';
+      return;
+    }
+    var nowIso = todayIso();
+    var incoming = parsed.map(function (p) {
+      return {
+        id: window.Places ? Places.newId() : ("pl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6)),
+        name: p.name,
+        nameEn: "",
+        type: "place",
+        category: p.category || "其他",
+        city: p.city || "",
+        country: p.country || "",
+        address: p.address || "",
+        note: p.note || "",
+        lat: p.lat,
+        lng: p.lng,
+        wish: { savedAt: nowIso },
+        visits: [],
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+    });
+    var existingFavs = places.filter(function (p) { return p && p.wish; });
+    var d = V.dedupFavorites(existingFavs, incoming);
+    d.added.forEach(function (pl) { places.push(pl); });
+    saveAllTrips();
+    closeSheet("fav-paste-sheet");
+    renderFavorites();
+    if (d.allDup) {
+      showToast("这些已经在收藏里了，没有重复加", null, 3500);
+    } else if (d.skipped > 0) {
+      showToast("已存进 " + d.added.length + " 个收藏，另外 " + d.skipped + " 个已经有了，没有重复加", null, 4000);
+    } else {
+      showToast("已存进 " + d.added.length + " 个收藏", null, 3500);
+    }
+  }
+
+  function renderFootprints() {
+    var box = $("foot-list");
+    if (!box) return;
+    var V = window.V71Logic;
+    if (!V) return;
+    var allFoot = V.aggregateFootprints(trips, places);
+    if (!allFoot.length) {
+      box.innerHTML = '<p class="v71-empty">' + escapeHtml(V.COPY.footEmpty) + "</p>";
+      return;
+    }
+    var groups = V.filterAndGroupFootprints(allFoot, { mode: footMode, query: footQuery });
+    if (!groups.length) {
+      box.innerHTML = '<p class="v71-empty">' + escapeHtml(V.COPY.footNoMatch) + "</p>";
+      return;
+    }
+    var checkSvg = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+    var html = [];
+    groups.forEach(function (g) {
+      html.push('<div class="v71-group-label">' + escapeHtml(g.label) + "</div>");
+      g.items.forEach(function (r) {
+        html.push(
+          '<div class="v71-card">' +
+          '<div class="v71-foot-badge">' + checkSvg + "</div>" +
+          '<div class="v71-card-meta">' +
+          '<div class="v71-card-name">' + escapeHtml(r.name) + "</div>" +
+          '<div class="v71-card-sub">' + escapeHtml(r.subText).split(" · ").map(function (p) { return '<span class="v71-nw">' + p + "</span>"; }).join(" · ") + "</div>" +
+          "</div>" +
+          '<span class="v71-tag">' + escapeHtml(r.category) + "</span>" +
+          "</div>"
+        );
+      });
+    });
+    box.innerHTML = html.join("");
+  }
+
+  function openTransportSheet() {
+    transportKind = "flight";
+    Array.prototype.forEach.call(document.querySelectorAll("#transport-kind-seg .v71-seg-btn"), function (b) {
+      var on = b.getAttribute("data-tkind") === transportKind;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    ["transport-number", "transport-from", "transport-to", "transport-time", "transport-arr-date", "transport-arr-time", "transport-note"].forEach(function (id) {
+      if ($(id)) $(id).value = "";
+    });
+    if ($("transport-date")) $("transport-date").value = selectedDateOrEmpty();
+    if ($("transport-status")) $("transport-status").innerHTML = "";
+    openSheet("transport-sheet");
+  }
+
+  function saveTransportForm() {
+    var V = window.V71Logic;
+    var num = (($("transport-number") && $("transport-number").value) || "").trim();
+    var from = (($("transport-from") && $("transport-from").value) || "").trim();
+    var to = (($("transport-to") && $("transport-to").value) || "").trim();
+    var depDate = (($("transport-date") && $("transport-date").value) || "").trim();
+    var depTime = (($("transport-time") && $("transport-time").value) || "").trim();
+    var arrDate = (($("transport-arr-date") && $("transport-arr-date").value) || "").trim() || depDate;
+    var arrTime = (($("transport-arr-time") && $("transport-arr-time").value) || "").trim();
+    var note = (($("transport-note") && $("transport-note").value) || "").trim();
+    if (!from && !to && !num) {
+      if ($("transport-status")) $("transport-status").innerHTML = '<p class="err">请至少填出发地、目的地或班次号</p>';
+      return;
+    }
+    var item = {
+      id: transportKind + "-" + Date.now(),
+      type: transportKind,
+      fromNameZh: from,
+      nameZh: to || num || from,
+      toCity: V ? V.extractCityFromText(to) || to : to,
+      departDate: depDate,
+      departTime: depTime,
+      arriveDate: arrDate,
+      arriveTime: arrTime,
+      note: note,
+      example: false
+    };
+    if (transportKind === "flight") {
+      item.flightNo = num;
+      /* 评审修复：机票卡片用 fromAirport / toAirport 显示出发和到达，手动加的也要写上 */
+      item.fromAirport = from;
+      item.toAirport = to;
+      item.fromNameZh = from;
+      item.nameZh = to || num || from;
+    } else {
+      item.number = num;
+    }
+
+    var cur = currentTrip();
+    var dedup = V ? V.dedupTripItems((cur && cur.items) || [], [item]) : { added: [item], skipped: 0, allDup: false };
+    closeSheet("transport-sheet");
+    if (dedup.allDup) {
+      showToast(V ? V.COPY.dupAll : "这些已经在行程里了，没有重复加", null, 4000);
+      return;
+    }
+    var added = appendItems(dedup.added, { keepDay: true }) || dedup.added;
+    var real = added[0] || item;
+    showToast("已加进这趟", function () {
+      var t = currentTrip();
+      t.items = (t.items || []).filter(function (x) { return x.id !== real.id; });
+      saveAllTrips();
+      renderAll();
+    }, 5000);
+    setTimeout(function () { maybeOpenFavPicker(real); }, 60);
+  }
+
+  function maybeOpenFavPicker(triggerItem) {
+    var V = window.V71Logic;
+    if (!V || !triggerItem) return false;
+    var cur = currentTrip();
+    if (!cur || cur.suppressFavPicker) return false;
+    var match = V.matchFavoritesForTrigger(triggerItem, places, cur.items || []);
+    if (!match.items || !match.items.length) return false;
+    favPickerState = {
+      title: match.title,
+      city: match.city,
+      items: match.items,
+      checked: {}
+    };
+    renderFavPicker();
+    openSheet("fav-picker-sheet");
+    return true;
+  }
+
+  function renderFavPicker() {
+    var st = favPickerState;
+    if (!st) return;
+    if ($("fav-picker-title")) $("fav-picker-title").textContent = st.title;
+    var box = $("fav-picker-list");
+    if (box) {
+      box.innerHTML = st.items.map(function (r) {
+        var on = !!st.checked[r.id];
+        return '<button type="button" class="v71-picker-row' + (on ? " is-checked" : "") + '" data-pick-id="' + escapeHtml(r.id) + '" role="checkbox" aria-checked="' + (on ? "true" : "false") + '">' +
+          '<span class="v71-check" aria-hidden="true">' + (on ? "✓" : "") + "</span>" +
+          '<span class="v71-picker-meta">' +
+          '<div class="v71-picker-name">' + escapeHtml(r.name) + "</div>" +
+          '<div class="' + (r.isNear ? "v71-dist-near" : "v71-dist-far") + '">' + escapeHtml(r.subText) + "</div>" +
+          "</span></button>";
+      }).join("");
+    }
+    var count = Object.keys(st.checked).filter(function (k) { return st.checked[k]; }).length;
+    var go = $("fav-picker-go");
+    if (go) {
+      go.disabled = count === 0;
+      go.textContent = window.V71Logic ? V71Logic.COPY.addToTripBtn : "加进这趟";
+    }
+  }
+
+  function confirmFavPicker() {
+    var st = favPickerState;
+    var V = window.V71Logic;
+    if (!st) return;
+    var picked = st.items.filter(function (r) { return !!st.checked[r.id]; });
+    if (!picked.length) return;
+    var cur = currentTrip();
+    var incoming = picked.map(function (r, idx) {
+      var pl = r.place;
+      var it = {
+        id: "favpick-" + Date.now() + "-" + idx,
+        type: "place",
+        subtype: r.category,
+        category: r.category,
+        nameZh: pl.name || r.name,
+        nameEn: pl.nameEn || "",
+        city: r.city || pl.city || "",
+        country: pl.country || "",
+        address: pl.address || pl.name || r.name,
+        note: pl.note || "",
+        placeId: pl.id,
+        example: false
+      };
+      if (typeof pl.lat === "number" && typeof pl.lng === "number") {
+        it.lat = pl.lat;
+        it.lng = pl.lng;
+      }
+      return it;
+    });
+    var dedup = V ? V.dedupTripItems((cur && cur.items) || [], incoming) : { added: incoming, skipped: 0, allDup: false };
+    closeSheet("fav-picker-sheet");
+    favPickerState = null;
+    if (!dedup.added.length) {
+      showToast(V ? V.COPY.dupAll : "这些已经在行程里了，没有重复加", null, 3500);
+      return;
+    }
+    var added = appendItems(dedup.added, { keepDay: true }) || dedup.added;
+    var addedIds = {};
+    added.forEach(function (x) { addedIds[x.id] = true; });
+    showToast(V ? V.COPY.addedNToast(added.length) : ("已加进 " + added.length + " 个"), function () {
+      var t = currentTrip();
+      t.items = (t.items || []).filter(function (x) { return !addedIds[x.id]; });
+      saveAllTrips();
+      renderAll();
+    }, 6000);
+  }
+
+  function bindV71Ui() {
+    /* 底部三栏切换 */
+    Array.prototype.forEach.call(document.querySelectorAll("#bottom-tabbar .tab-item"), function (btn) {
+      btn.addEventListener("click", function () {
+        setTab(btn.getAttribute("data-tab"));
+      });
+    });
+
+    /* 收藏页搜索 & 筛选 & 卡片动作 */
+    if ($("fav-search")) {
+      $("fav-search").addEventListener("input", function (ev) {
+        favQuery = ev.target.value || "";
+        renderFavorites();
+      });
+    }
+    if ($("fav-filters")) {
+      $("fav-filters").addEventListener("click", function (ev) {
+        var b = ev.target.closest && ev.target.closest("[data-fav-mode]");
+        if (!b) return;
+        favMode = b.getAttribute("data-fav-mode") || "region";
+        Array.prototype.forEach.call($("fav-filters").querySelectorAll(".v71-pill"), function (p) {
+          var on = p === b;
+          p.classList.toggle("is-on", on);
+          p.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        renderFavorites();
+      });
+    }
+    if ($("fav-list")) {
+      $("fav-list").addEventListener("click", function (ev) {
+        var unstar = ev.target.closest && ev.target.closest("[data-fav-unstar]");
+        if (unstar) {
+          var pl = findPlaceById(unstar.getAttribute("data-fav-unstar"));
+          if (pl) {
+            pl.wish = null;
+            saveAllTrips();
+            renderFavorites();
+            showToast(window.V71Logic ? V71Logic.COPY.unstarredToast : "已取消收藏", null, 2500);
+          }
+          return;
+        }
+        var toTrip = ev.target.closest && ev.target.closest("[data-fav-to-trip]");
+        if (toTrip) {
+          addFavToCurrentTrip(toTrip.getAttribute("data-fav-to-trip"));
+          return;
+        }
+        var edit = ev.target.closest && ev.target.closest("[data-fav-edit]");
+        if (edit) {
+          openFavAddSheet(edit.getAttribute("data-fav-edit"));
+        }
+      });
+    }
+    if ($("fav-add-open")) $("fav-add-open").addEventListener("click", function () { openFavAddSheet(null); });
+    if ($("fav-paste-open")) $("fav-paste-open").addEventListener("click", openFavPasteSheet);
+    if ($("fav-save-btn")) $("fav-save-btn").addEventListener("click", saveFavForm);
+    if ($("fav-delete-btn")) $("fav-delete-btn").addEventListener("click", deleteFavPlace);
+    if ($("fav-paste-go")) $("fav-paste-go").addEventListener("click", runFavPaste);
+
+    /* 足迹页搜索 & 筛选 */
+    if ($("foot-search")) {
+      $("foot-search").addEventListener("input", function (ev) {
+        footQuery = ev.target.value || "";
+        renderFootprints();
+      });
+    }
+    if ($("foot-filters")) {
+      $("foot-filters").addEventListener("click", function (ev) {
+        var b = ev.target.closest && ev.target.closest("[data-foot-mode]");
+        if (!b) return;
+        footMode = b.getAttribute("data-foot-mode") || "time";
+        Array.prototype.forEach.call($("foot-filters").querySelectorAll(".v71-pill"), function (p) {
+          var on = p === b;
+          p.classList.toggle("is-on", on);
+          p.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        renderFootprints();
+      });
+    }
+
+    /* 加交通抽屉 */
+    if ($("transport-back")) {
+      $("transport-back").addEventListener("click", function () {
+        closeSheet("transport-sheet");
+        openAddMenu();
+      });
+    }
+    if ($("transport-ai-btn")) {
+      $("transport-ai-btn").addEventListener("click", function () {
+        closeSheet("transport-sheet");
+        setAddPreset("place");
+        openSheet("add-sheet");
+        openAiWizard(true);
+        setAiOnly(true, "");
+      });
+    }
+    if ($("transport-kind-seg")) {
+      $("transport-kind-seg").addEventListener("click", function (ev) {
+        var b = ev.target.closest && ev.target.closest("[data-tkind]");
+        if (!b) return;
+        transportKind = b.getAttribute("data-tkind") || "flight";
+        Array.prototype.forEach.call($("transport-kind-seg").querySelectorAll(".v71-seg-btn"), function (x) {
+          var on = x === b;
+          x.classList.toggle("is-on", on);
+          x.setAttribute("aria-checked", on ? "true" : "false");
+        });
+      });
+    }
+    if ($("transport-save")) $("transport-save").addEventListener("click", saveTransportForm);
+
+    /* 加完交通/酒店后的收藏勾选列表 */
+    if ($("fav-picker-list")) {
+      $("fav-picker-list").addEventListener("click", function (ev) {
+        var row = ev.target.closest && ev.target.closest("[data-pick-id]");
+        if (!row || !favPickerState) return;
+        var pid = row.getAttribute("data-pick-id");
+        favPickerState.checked[pid] = !favPickerState.checked[pid];
+        renderFavPicker();
+      });
+    }
+    if ($("fav-picker-never")) {
+      $("fav-picker-never").addEventListener("click", function () {
+        var cur = currentTrip();
+        if (cur) cur.suppressFavPicker = true;
+        saveAllTrips();
+        closeSheet("fav-picker-sheet");
+        favPickerState = null;
+      });
+    }
+    if ($("fav-picker-go")) $("fav-picker-go").addEventListener("click", confirmFavPicker);
+  }
+
+  function applyV71Demo(demo) {
+    demoMode = true;
+    var cdHotel = { id: "d-h1", type: "hotel", nameZh: "示例酒店", city: "成都", address: "四川省成都市锦江区示例路88号", checkIn: "2026-12-18", checkOut: "2026-12-20", lat: 30.6586, lng: 104.0648 };
+    var tkTrip = {
+      id: "demo-tokyo", nameZh: "示例东京五日", nameEn: "", legs: [], imported: true,
+      items: [
+        { id: "d-p1", type: "place", subtype: "景点", category: "景点", nameZh: "示例古寺", city: "东京", address: "日本东京都示例区1-1", date: "2026-12-15", time: "10:00", visitedManual: true, lat: 35.7148, lng: 139.7967 },
+        { id: "d-p1b", type: "place", subtype: "景点", category: "景点", nameZh: "示例古寺", city: "东京", address: "日本东京都示例区1-1", date: "2026-12-14", time: "15:00", visitedManual: true, lat: 35.7148, lng: 139.7967 },
+        { id: "d-p2", type: "place", subtype: "餐厅", category: "餐厅", nameZh: "示例拉面店", city: "东京", address: "日本东京都示例区2-3", date: "2026-12-16", time: "12:30", visitedManual: true, lat: 35.6895, lng: 139.6917 },
+        { id: "d-p3", type: "place", subtype: "咖啡甜点酒吧", category: "咖啡甜点酒吧", nameZh: "示例甜品铺", city: "东京", address: "日本东京都示例区5-8", date: "2026-12-17", time: "15:00", lat: 35.6762, lng: 139.6503 }
+      ]
+    };
+    var cdTrip = {
+      id: "demo-chengdu", nameZh: "成都周末", nameEn: "", legs: [], imported: true,
+      items: [
+        cdHotel,
+        { id: "d-c1", type: "place", subtype: "街道", category: "街道", nameZh: "示例宽窄巷", city: "成都", address: "成都市青羊区示例巷", date: "2026-11-03", visitedManual: true, lat: 30.6635, lng: 104.0531 }
+      ]
+    };
+    var extraTrip = { id: "demo-london", nameZh: "伦敦散步", nameEn: "", legs: [], imported: true, items: [] };
+    trips = [tkTrip, cdTrip, extraTrip];
+    activeTripId = (demo === "v71-picker" || demo === "v71-toast") ? cdTrip.id : tkTrip.id;
+    places = [
+      { id: "fav-1", name: "示例火锅", type: "place", category: "餐厅", city: "成都", country: "中国", address: "成都市锦江区示例街12号", lat: 30.6680, lng: 104.0710, wish: { savedAt: "2026-12-18" }, visits: [] },
+      { id: "fav-2", name: "示例外卖小馆", type: "place", category: "外卖", city: "成都", country: "中国", address: "成都市锦江区示例街66号", lat: 30.6780, lng: 104.0820, wish: { savedAt: "2026-12-16" }, visits: [] },
+      { id: "fav-3", name: "示例茶馆", type: "place", category: "咖啡甜点酒吧", city: "成都", country: "中国", address: "成都市青羊区示例路9号", lat: 30.6610, lng: 104.0520, wish: { savedAt: "2026-12-15" }, visits: [] },
+      { id: "fav-4", name: "示例博物馆", type: "place", category: "景点", city: "成都", country: "中国", address: "成都市武侯区示例大道100号", lat: 30.5850, lng: 104.0450, wish: { savedAt: "2026-12-10" }, visits: [] },
+      { id: "fav-5", name: "示例甜品铺", type: "place", category: "咖啡甜点酒吧", city: "东京", country: "日本", address: "日本东京都示例区5-8", lat: 35.6762, lng: 139.6503, wish: { savedAt: "2026-12-08" }, visits: [] },
+      { id: "fav-6", name: "朋友发来的小店", type: "place", category: "其他", city: "", country: "", address: "", wish: { savedAt: "2026-12-05" }, visits: [] }
+    ];
+    selectedDay = "all";
+    dayPickedByUser = false;
+  }
+
   function initChrome() {
     decorateChrome();
     if (!window.__cardMetaResizeBound) {
@@ -7032,6 +7873,7 @@
       openAmapFromUi(href);
     });
     if ($("ig-later")) $("ig-later").addEventListener("click", guideLater);
+    bindV71Ui();
     renderVersionInfo();
     renderHelpBody();
   }
@@ -7041,7 +7883,9 @@
     var params = new URLSearchParams(window.location.search);
     var demo = params.get("demo");
     if (demo && /^\d{4}-\d{2}-\d{2}$/.test(params.get("today") || "")) todayOverride = params.get("today");
-    if (demo) {
+    if (demo && demo.indexOf("v71-") === 0) {
+      applyV71Demo(demo);
+    } else if (demo) {
       applyDemo(demo);
     } else {
       var stored = loadAllTrips();
@@ -7078,6 +7922,23 @@
     if (demo === "help" || demo === "help-bottom") openHelp();
     if (demo === "trips") openTrips();
     if (demo === "gmaps") openGmapsSheet();
+    if (demo === "v71-trip") setTab("trip");
+    if (demo === "v71-add") { setTab("trip"); openAddMenu(); }
+    if (demo === "v71-fav") setTab("fav");
+    if (demo === "v71-foot") setTab("foot");
+    if (demo === "v71-picker") {
+      setTab("trip");
+      var h = (currentTrip().items || [])[0];
+      if (h) maybeOpenFavPicker(h);
+    }
+    if (demo === "v71-toast") {
+      setTab("trip");
+      var h2 = (currentTrip().items || [])[0];
+      if (h2 && maybeOpenFavPicker(h2)) {
+        favPickerState.checked["fav-1"] = true;
+        confirmFavPicker();
+      }
+    }
     if (demo === "help-first") openHelp("first");
     if (demo === "install-ios") openInstall("ios-safari");
     if (demo === "ios-guide") openIosSheet(false);

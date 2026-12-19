@@ -1,5 +1,5 @@
 /* 行程地图：缓存应用外壳。全部使用相对路径，可部署在 GitHub Pages 子目录（如 /repo-name/）。 */
-var CACHE = "xingcheng-map-shell-v23";
+var CACHE = "xingcheng-map-shell-v24";
 var SHELL = [
   "./",
   "./index.html",
@@ -43,6 +43,8 @@ var SHELL = [
   "./drag-scroll.js",
   "./gmaps-import.js",
   "./app.js",
+  "./v71-logic.js",
+  "./favorites.js",
   "./timeline.js",
   "./vendor/leaflet.css",
   "./vendor/leaflet.js",

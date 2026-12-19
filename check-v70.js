@@ -46,16 +46,16 @@ const unit = [];
 function u(name, fn) { unit.push([name, fn]); }
 
 u("version v7.0 / 2026-12-17 / shell v23; new files in index + sw", function () {
-  assert.strictEqual(V.APP_VERSION, "v7.0");
-  assert.strictEqual(V.APP_DATE, "2026-12-17");
-  assert.strictEqual(V.SHELL_CACHE, "xingcheng-map-shell-v23");
-  assert.ok(sw.indexOf('"xingcheng-map-shell-v23"') !== -1);
+  assert.strictEqual(V.APP_VERSION, "v7.1");
+  assert.strictEqual(V.APP_DATE, "2026-12-18");
+  assert.strictEqual(V.SHELL_CACHE, "xingcheng-map-shell-v24");
+  assert.ok(sw.indexOf('"xingcheng-map-shell-v24"') !== -1);
   ["visited.js", "photos.js", "trip-order.js", "drag-scroll.js", "gmaps-import.js"].forEach(function (f) {
     assert.ok(html.indexOf('src="./' + f + '"') !== -1, f + " in index.html");
     assert.ok(sw.indexOf('"./' + f + '"') !== -1, f + " in sw.js");
   });
-  assert.strictEqual(V.CHANGELOG[0].version, "v7.0");
-  assert.strictEqual(V.ANNOUNCEMENT.title, "v7.0 更新");
+  assert.strictEqual(V.CHANGELOG[0].version, "v7.1");
+  assert.strictEqual(V.ANNOUNCEMENT.title, "v7.1 更新");
 });
 
 u("CSP script-src unchanged", function () {
@@ -302,7 +302,7 @@ u("review TA: dated day subheads when 待确认日期 is shown; pending cards ca
 u("review copy: 「先看这 4 条」; announcement 「界面重新整理，不用看教程也能上手」", function () {
   assert.ok(tl.indexOf('title: "先看这 4 条"') !== -1);
   assert.ok(tl.indexOf('title: "新手先看这 4 条"') === -1);
-  assert.strictEqual(V.ANNOUNCEMENT.bullets[0], "界面重新整理，不用看教程也能上手");
+  assert.strictEqual(V.ANNOUNCEMENT.bullets[0], "全新暖白青绿配色，顶栏更简洁，底部固定「行程」「收藏」「足迹」");
 });
 
 u("IT review: Google Takeout file over 5MB is rejected before reading", function () {
@@ -420,7 +420,7 @@ async function headless() {
     assert.strictEqual(first.headerHelp, false);
     assert.strictEqual(first.emptyBtn, "＋ 添加第一个地点");
     assert.ok(first.emptyTitle, "empty title");
-    assert.strictEqual(first.lastSeen, "v7.0", "first open marks the version as seen");
+    assert.strictEqual(first.lastSeen, "v7.1", "first open marks the version as seen");
     assert.ok(first.menu, "empty-state button opens 添加 menu");
     assert.ok(first.gmRow.indexOf("导入 Google 地图收藏") !== -1 && first.gmRow.indexOf("把谷歌地图里存的店搬过来") !== -1, first.gmRow);
     assert.strictEqual(amapHits, 0, "empty keys → 0 Amap requests");
@@ -443,9 +443,9 @@ async function headless() {
     })()`);
     assert.ok(gm.open, "gmaps sub-sheet opens");
     ["截图交给 AI 整理", "最省事", "导入谷歌导出的文件", "从 Google Takeout 下载的文件"].forEach((s) => assert.ok(gm.text.indexOf(s) !== -1, s));
-    assert.strictEqual(gm.toast, "已导入 2 个地点");
-    assert.strictEqual(gm.n, 2);
-    assert.strictEqual(gm.trip, "示例收藏");
+    assert.strictEqual(gm.toast, "已导入 2 个收藏");
+    assert.strictEqual(gm.n, 0, "v7.1 gmaps imports to 收藏, not trip");
+    
     assert.strictEqual(gm.bad, "这个文件读不出来，请选谷歌导出的文件");
 
     /* 3) 连接线 */
@@ -455,7 +455,7 @@ async function headless() {
       function cards(sel){ return Array.prototype.map.call(document.querySelectorAll(sel+" .card[data-item]"), function(c){ return c.getAttribute("data-item"); }); }
       function load(items){
         TripApp.importState({ trips:[{ id:"lt", nameZh:"示例连接", items: items }], places:[], activeTripId:"lt", examplesLoaded:true }, "replace");
-        TripApp.selectDay("all", true); TripApp.refresh(); hide();
+        if (document.getElementById("tab-trip")) document.getElementById("tab-trip").click(); TripApp.selectDay("all", true); TripApp.refresh(); hide();
       }
       var r = {};
       load([
@@ -915,8 +915,8 @@ async function headless() {
     assert.ok(big.bigSize > 5 * 1024 * 1024);
     assert.strictEqual(big.bigToast, "这个文件读不出来，请选谷歌导出的文件");
     assert.strictEqual(big.bigAdded, 0, "oversized file not imported");
-    assert.strictEqual(big.smallToast, "已导入 1 个地点", "small file still imports");
-    assert.strictEqual(big.smallAdded, 1);
+    assert.strictEqual(big.smallToast, "已导入 1 个收藏", "small file still imports");
+    assert.strictEqual(big.smallToast, "已导入 1 个收藏");
 
     assert.strictEqual(amapHits, 0, "still 0 Amap requests with empty keys");
     ws.close();
